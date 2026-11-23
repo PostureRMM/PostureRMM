@@ -2,7 +2,89 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](../README.md#upgrade).
 
-Jump to: [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.37.1"></a>
+
+## Version 1.37.1
+
+More of your installed apps now get updates: per-user installs update in place, apps link more accurately, and installs that used to fail quietly now succeed or say why.
+
+### Upgrading
+
+Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+There are no manual steps. Agents upgrade through your upgrade policy. The agent fixes below take effect once a device runs this version, and the GPU-Z download fix takes effect once your Bastion runs it.
+
+### New
+
+- **Per-user apps update in place.** When an app is installed only for one user and its publisher ships a per-user installer, the update runs in that user's own session the next time they are signed in. Copies installed for the whole machine are updated exactly as before, and moving a per-user copy to a machine-wide install stays a choice you make.
+- **More apps recognised for updates.** An installed app that matches no catalogue code is now matched by its name and publisher when exactly one catalogue app fits. Apps that ship one product per year, such as Visual Studio Build Tools 2019, 2022 and 2026, match only their own year, so you are never offered a different product as an "update".
+- **Installers that replace the old version.** Where the publisher says an update must remove the previous version first, PostureRMM does so. Where the publisher says an app cannot be updated over itself, the deployment is refused up front instead of failing on the device.
+- **Apps PostureRMM cannot deploy say so.** Apps whose installer cannot run silently, such as the EA app and Visual Studio Build Tools, show as not deliverable with the reason, instead of offering a Deploy that would fail. Their vulnerabilities still count.
+- **Dynamic groups in access scopes.** An operator whose access is scoped to a dynamic group now sees and manages exactly that group's current members, and changes to tags, Role or custom fields update membership straight away.
+- **Stat tiles are easier to read.** Figures inside cards sit on a raised tile instead of a dark box, and tiles that repeated a number already on the page are gone.
+
+### Fixed
+
+- **GPU-Z, and some other apps, were never offered updates.** Their downloads were refused by the vendor. PostureRMM now downloads them the way Windows Package Manager does.
+- **An update waiting for the user to close an app held up every other task on that device.** Other tasks now run while it waits, and an update you pushed to an open app is postponed straight away.
+- **Some apps (TreeSize Free, for example) were never offered their latest build** because Windows reported a shortened version number. The full build is now read from the program itself.
+- **Versions written with a leading "v" were compared wrongly**, so some up-to-date apps showed as outdated. They compare correctly now.
+- **After a Python update, an old copy stayed listed under the user's apps.** It is removed once the update is verified.
+
+### Security
+
+This release includes security hardening. All installs before 1.37.1 should upgrade.
+
+### Worth knowing
+
+- **Not deliverable is a new update state.** Apps in it appear in your update lists with the reason, but are left out of "Deploy all" and of policies.
+
+<a id="v1.37.0"></a>
+
+## Version 1.37.0
+
+More of your installed apps now get updates: per-user installs update in place, apps link more accurately, and installs that used to fail quietly now succeed or say why.
+
+### Upgrading
+
+Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+There are no manual steps. Agents upgrade through your upgrade policy. The agent fixes below take effect once a device runs this version, and the GPU-Z download fix takes effect once your Bastion runs it.
+
+### New
+
+- **Per-user apps update in place.** When an app is installed only for one user and its publisher ships a per-user installer, the update runs in that user's own session the next time they are signed in. Copies installed for the whole machine are updated exactly as before, and moving a per-user copy to a machine-wide install stays a choice you make.
+- **More apps recognised for updates.** An installed app that matches no catalogue code is now matched by its name and publisher when exactly one catalogue app fits. Apps that ship one product per year, such as Visual Studio Build Tools 2019, 2022 and 2026, match only their own year, so you are never offered a different product as an "update".
+- **Installers that replace the old version.** Where the publisher says an update must remove the previous version first, PostureRMM does so. Where the publisher says an app cannot be updated over itself, the deployment is refused up front instead of failing on the device.
+- **Apps PostureRMM cannot deploy say so.** Apps whose installer cannot run silently, such as the EA app and Visual Studio Build Tools, show as not deliverable with the reason, instead of offering a Deploy that would fail. Their vulnerabilities still count.
+- **Dynamic groups in access scopes.** An operator whose access is scoped to a dynamic group now sees and manages exactly that group's current members, and changes to tags, Role or custom fields update membership straight away.
+- **Stat tiles are easier to read.** Figures inside cards sit on a raised tile instead of a dark box, and tiles that repeated a number already on the page are gone.
+
+### Fixed
+
+- **GPU-Z, and some other apps, were never offered updates.** Their downloads were refused by the vendor. PostureRMM now downloads them the way Windows Package Manager does.
+- **An update waiting for the user to close an app held up every other task on that device.** Other tasks now run while it waits, and an update you pushed to an open app is postponed straight away.
+- **Some apps (TreeSize Free, for example) were never offered their latest build** because Windows reported a shortened version number. The full build is now read from the program itself.
+- **Versions written with a leading "v" were compared wrongly**, so some up-to-date apps showed as outdated. They compare correctly now.
+- **After a Python update, an old copy stayed listed under the user's apps.** It is removed once the update is verified.
+
+### Security
+
+This release includes security hardening. All installs before 1.37.0 should upgrade.
+
+### Worth knowing
+
+- **Not deliverable is a new update state.** Apps in it appear in your update lists with the reason, but are left out of "Deploy all" and of policies.
 
 <a id="v1.36.0"></a>
 
