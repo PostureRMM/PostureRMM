@@ -11,11 +11,12 @@ A Linux host (Windows 10 or 11: [see below](#install-on-windows)) with at least 
 Compose v2, or Podman 5+ as root. **Nothing to edit** — no values to choose, no certificates to
 obtain, no DNS.
 
-A host with no container runtime needs nothing done by hand: run the install below with
-`sudo ./preflight.sh` and it offers to install one. On RHEL, Rocky and AlmaLinux that is Podman
+A host with no container runtime needs nothing done by hand: run the install below from a terminal
+and it offers to install one. On RHEL, Rocky and AlmaLinux that is Podman
 from the OS's own repositories; on Debian and Ubuntu it is Docker, through Docker's installer. It
-shows the commands and asks first, and it never replaces a runtime that is already there. SELinux
-can stay enforcing, and firewalld needs no change.
+shows the commands and asks first, and it never replaces a runtime that is already there. Run
+without a terminal (from a configuration-management tool, say), it installs nothing and prints the
+commands instead. SELinux can stay enforcing, and firewalld needs no change.
 
 Debian and Ubuntu minimal images ship without `curl`: `sudo apt install curl` first.
 
@@ -31,18 +32,31 @@ with systemd.
 ## Install
 
 ```bash
-mkdir posturermm && cd posturermm
-curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
-curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/preflight.sh
-chmod +x preflight.sh && sudo ./preflight.sh
+curl -fsSL https://get.posturermm.com | sudo sh
 ```
 
-`preflight.sh` checks the host and that ports 443 and 80 are free, generates your database password, records this host's address as
+It downloads the newest release into `/opt/posturermm`, checks every file against the release's
+published checksums, then runs `preflight.sh`. That checks the host and that ports 443 and 80 are free, generates your database password, records this host's address as
 the name agents will use to reach it, pulls the images and starts the stack. It needs `sudo` to install a
 runtime and to run Podman, which runs the stack as root. Prefix `sudo` to the `docker` commands in these
 docs too: the `.env` it writes is root's, and a fresh Docker install has not put your user in the `docker` group.
 
-Running it again is safe. The 10 GB free-space check applies to a first install only, not to a re-run once the images are local.
+Running it again on a host that already has PostureRMM is an [upgrade](#upgrade). An install that never started, because the first run stopped at the image pull, is not: run the same command again and it finishes the install. The 10 GB free-space check applies to a first install only.
+`--dir PATH` installs somewhere other than `/opt/posturermm`, and `--version X.Y.Z` installs that
+release instead of the newest: add them after `sh -s --`, as in `… | sudo sh -s -- --version X.Y.Z`.
+
+### Prefer to read the script first?
+
+Download `get.sh` from the [latest release](https://github.com/PostureRMM/PostureRMM/releases/latest),
+read it and run it with `sudo sh get.sh`. Or skip it and do the same by hand:
+
+```bash
+mkdir posturermm && cd posturermm
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/preflight.sh
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/backup.sh
+chmod +x preflight.sh backup.sh && sudo ./preflight.sh
+```
 
 ## Install on Windows
 
@@ -112,17 +126,23 @@ instead, which works at any time:
 docker compose exec backend cat /app/data/bootstrap-admin-password
 ```
 
+Until you change that password, the sign-in page says **First sign-in on this server** and shows the
+same command beside a copy button, so you do not need to come back here for it. The line goes away
+once the password has changed.
+
 Your browser will warn that the certificate is not trusted: the server made its own on first start, and
 `preflight.sh` prints its fingerprint for you to check. To use your own certificate instead, see
 [PRODUCTION.md](PRODUCTION.md#tls-and-agent-trust).
 
 You will then choose your own password (12 characters or more) and set up an authenticator app, so have
-your phone or password manager ready and keep the backup codes it shows.
+your phone or password manager ready and keep the backup codes it shows. The three steps (**Sign in**,
+**Secure your account**, **First endpoint**) are drawn above the card, and once the authenticator is set
+up you land on **Add endpoints** rather than an empty Dashboard.
 
 This password is one-time: once you change it, the next restart replaces that file with a note
 saying so. If you lose it, [PRODUCTION.md](PRODUCTION.md#troubleshooting) has the reset command.
 
-Add your first endpoint with **Install first endpoint** (the button on an empty Dashboard, or
+Add your first endpoint with **Add endpoints** (the button on an empty Dashboard, or
 under **Endpoints**), which hands you a one-line PowerShell command to run on it. For a Linux endpoint the same screen shows:
 
 ```bash
@@ -138,9 +158,11 @@ SHA-256 against the value printed on the page before it runs. See
 [PRODUCTION.md](PRODUCTION.md#tls-and-agent-trust).
 
 These commands carry no install key, so the endpoint arrives in the approval queue rather than
-straight into the fleet. Admit it from the same screen — or from **Pending approval** on
-**Settings → Enrollment** — and its first compliance scan finishes a few
-minutes later.
+straight into the fleet. Admit it from the same screen — or from **Approvals** under
+**Endpoints → Enrollment** — and its first compliance scan finishes a few
+minutes later. Bringing up a rack? Under **Arrivals**, choose how long and press **Admit** to
+admit new devices automatically for that stretch (15 minutes to 24 hours); it closes itself, or
+press **Close now**.
 
 To do the same without the web UI, use an API key with the Admin role:
 `GET /api/v1/enrollment-requests` lists the waiting endpoints,
@@ -170,9 +192,21 @@ travels inside the bundle, so first enrollment works with no internet at any poi
 
 ## Upgrade
 
-**Back up first** ([how](PRODUCTION.md#backup--restore)): database migrations cannot be undone.
-Then, in the folder holding your `docker-compose.yml` (in PowerShell, `curl.exe -LO`; on Linux,
-`sudo` before `docker`):
+```bash
+curl -fsSL https://get.posturermm.com | sudo sh
+```
+
+It finds the running install, [backs it up](PRODUCTION.md#backup--restore) (database migrations
+cannot be undone), fetches the new release, restarts the stack and waits until it is ready. It
+prints the version before and after, and the folder holding the backup. If the backup fails it
+stops before changing anything. `--no-backup` skips the backup, and `--version X.Y.Z` upgrades to
+that release instead of the newest.
+
+### Prefer to read the script first?
+
+Back up first with `sudo ./backup.sh`, which every release ships beside `preflight.sh`
+([how](PRODUCTION.md#backup--restore)). Then, in the folder
+holding your `docker-compose.yml` (in PowerShell, `curl.exe -LO`; on Linux, `sudo` before `docker`):
 
 ```bash
 curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
@@ -181,8 +215,10 @@ docker compose up -d
 ```
 
 The new `docker-compose.yml` carries its release's version, so there is nothing to edit.
+
 Agents upgrade themselves once the server has the new agent, wherever an upgrade policy
-(Settings → Agent releases → Upgrade policies) covers them. What changed and any manual step, for every release you are
+(Endpoints → Enrollment → Agent versions → Upgrade policies) covers them: inside each machine's maintenance window, or
+at once on a machine with none. What changed and any manual step, for every release you are
 skipping: the [release notes](https://github.com/PostureRMM/PostureRMM/blob/main/docs/release-notes.md). Pinning a
 version: [configuration.md](configuration.md).
 

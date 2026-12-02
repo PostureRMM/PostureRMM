@@ -11,8 +11,8 @@ operator guide is [PRODUCTION.md](PRODUCTION.md).
 
 ## What you need
 
-- A **SuperAdmin** account. SSO is configured at **Settings → Single
-  sign-on** (`/settings/sso`).
+- A **SuperAdmin** account. SSO is configured at **Settings → Sign-in**
+  (`/settings/sign-in`): the **Single sign-on** row's **Set up** opens its editor.
 - `POSTURERMM_SERVER__PUBLIC_URL` set to the address your browser uses. The
   default is `https://<POSTURERMM_DOMAIN>:<POSTURERMM_HTTPS_PORT>`; see
   [configuration.md](configuration.md). The panel shows a warning while it is
@@ -92,6 +92,8 @@ the token spells it: Entra sends group object IDs, not names.
   by a sign-in.
 - If the token carries no groups (Entra drops them past 150), the user matches
   nothing.
+- An **add-on permission** is not like the role: a user gets it from every
+  matching row, not just the first.
 
 ## Microsoft Entra ID
 
@@ -194,11 +196,12 @@ ahead of time, and deactivate them when they leave, with no one touching
 PostureRMM. It is free on every install and inbound only: the provider calls
 PostureRMM, which never calls out.
 
-1. In **Settings → User provisioning** (`/settings/scim`, SuperAdmin) choose
-   **Generate token**, copy it (it is shown once; only a hash is stored), tick
-   **Enable user provisioning** and save. **Rotate token** replaces it and the
-   old one stops working at once.
-2. At the provider, use the **SCIM base URL** shown on that page
+1. In **Settings → Sign-in** (`/settings/sign-in`, SuperAdmin) open
+   **User provisioning**, choose **Generate token** and copy the token (it is
+   shown once; only a hash is stored). Then open **Edit**, tick **Enable user
+   provisioning** and save. **Rotate token** replaces it and the old one stops
+   working at once.
+2. At the provider, use the **SCIM base URL** shown in that editor
    (`<public URL>/scim/v2`) as the tenant URL and the token as the secret
    (bearer). In Entra ID this is an enterprise application's Provisioning →
    Automatic; in Okta, an application's Provisioning → SCIM 2.0 with
@@ -235,8 +238,8 @@ and nothing else.
 
 1. Create a **read-only service account** in the directory. It only looks users
    and groups up.
-2. In **Settings → Directory sign-in** (`/settings/ldap`, SuperAdmin) enter the
-   domain controller, port (636 for LDAPS, 389 for StartTLS), base DN, the
+2. In **Settings → Sign-in** (`/settings/sign-in`, SuperAdmin) open **Directory
+   sign-in** and enter the domain controller, port (636 for LDAPS, 389 for StartTLS), base DN, the
    service account's DN and password. Plain-text LDAP is not offered, and the
    domain controller's certificate is always verified. If it was issued by an
    internal CA, paste that CA's certificate (PEM); with a CA set, only that CA is

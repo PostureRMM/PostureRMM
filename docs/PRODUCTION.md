@@ -66,7 +66,7 @@ one-liner, so no one on the path can rewrite a SYSTEM script; a labelled
 `http://` form below it serves Windows Server 2016, whose PowerShell cannot
 complete the HTTPS fetch.
 
-**Install agent** says which of these applies to your server. Under a
+**Add endpoints** says which of these applies to your server. Under a
 self-signed certificate its *Is this safe?* line explains that the first
 download is plain HTTP because a new endpoint cannot check the server's own
 certificate yet, and that putting a trusted certificate in front of the server
@@ -154,7 +154,7 @@ protected zone) the hosts cannot share that volume. Generate one secret with
    # public — the container healthcheck and any load balancer need them without
    # the shared secret — and neither names a secret: /health/ready reports THAT
    # an identity is set, never its value. /health/ready ALWAYS answers 200: a
-   # Bastion behind a closed maintenance window is doing what it was told, and a
+   # Bastion with its connection closed is doing what it was told, and a
    # probe in front of it must not restart it.
    curl -s http://localhost:8300/health/ready
    {"verdict":"rejected",
@@ -168,7 +168,7 @@ protected zone) the hosts cannot share that volume. Generate one secret with
    | `verdict` | What it means |
    |---|---|
    | `contacted` | a feed fetch has succeeded; `last_success_seconds_ago` says how long ago |
-   | `not_yet_contacted` | an identity exists but nothing has succeeded yet — the normal reading behind a closed maintenance window, and not an alarm |
+   | `not_yet_contacted` | an identity exists but nothing has succeeded yet — the normal reading while the Bastion connection is closed, and not an alarm |
    | `rejected` | the feed refused the identity; `last_attempt_status` carries the `401`/`403` |
    | `awaiting_first_request` | no identity configured and no request has arrived yet. A co-located Bastion learns its identity from the backend's first pull, so a fresh install reads this for its first seconds; not an alarm |
 | `misconfigured` | a request arrived with no identity from any source and nothing has succeeded — set `POSTURERMM_FEED__DEPLOYMENT_ID` from the backend's boot log |
@@ -265,7 +265,7 @@ the UI.
 
 ## Agent rollout
 
-1. **Create the key** — Settings → Enrollment → Create install key.
+1. **Create the key** — Endpoints → Enrollment → Keys → Create install key.
    The key is optional and only skips the approval queue; without it the
    one-liner still enrolls, inert, until you admit the endpoint from Endpoints.
    `POSTURERMM_SERVER__ALLOW_AUTO_ENROLLMENT=true` admits keyless enrollments
@@ -288,12 +288,16 @@ the UI.
 
 **Where the MSI comes from.** You never place it: an **offline install** gets
 it from the bundle, an **online install** from the product feed on the Bastion's
-first pull. Until then Endpoints → Install first endpoint shows *Fetching agent
-v…* and no install command. Behind a maintenance window it waits, queued.
+first pull. Until then Endpoints → Enrollment → Add endpoints shows *Fetching agent
+v…* and no install command. While the Bastion connection is closed it reads *Queued · fetches at next Bastion connection*, with
+how long the oldest request has waited (*oldest 3d*), and queues; a download the Bastion refused (a checksum mismatch, a source that is gone) reads
+*Failing* and says why.
 
 For SCCM / Intune / GPO flows, take the MSI URL and checksum from Admin UI →
-Endpoints → Install agent → More options, pass `SERVERURL` on the
-`msiexec` command line, and drop `install-key.txt` beside the MSI.
+Endpoints → Enrollment → Add endpoints → MSI and GPO and pass `SERVERURL` on the `msiexec`
+command line. To enroll without approval, create an install key: its one-time
+reveal includes a PowerShell line that writes `install-key.txt` beside the MSI
+and runs `msiexec` with `SERVERURL`, so run it in the folder holding the MSI.
 
 **Application control.** The Windows agent is not yet code-signed, so Smart
 App Control, or an App Control or AppLocker policy requiring signed code, can
@@ -358,7 +362,7 @@ the device. SYSTEM can still stop it.
 | Refuse scripts | `msiexec /i … REFUSESCRIPTS=1`, or `RefuseScripts` = `1` (REG_SZ or REG_DWORD) under `HKLM\SOFTWARE\PostureRMM\Agent` or the Group Policy key `HKLM\SOFTWARE\Policies\PostureRMM\Agent` | `RefuseScripts=1` in `/etc/posturermm/agent.conf`, before or after the install script |
 | Refuse the remote terminal | `REFUSETERMINAL=1`, or `RefuseTerminal` in the same keys | `RefuseTerminal=1` in the same file |
 | Refuse remediation | `REFUSEREMEDIATION=1`, or `RefuseRemediation` in the same keys. Every compliance fix and undo; the endpoint is still scanned and scored | `RefuseRemediation=1` in the same file |
-| Who can change it | Administrators. No server setting, task or upgrade overrides it (ADR-0161) | root |
+| Who can change it | Administrators. No server setting, task or upgrade overrides it | root |
 | Effect | The agent refuses at the point of execution, from the next use, with no restart. From the next check-in the console stops offering it (Run script, the terminal, Fix, Apply all safe fixes) and says the endpoint's local policy refuses it | Same |
 | Allowing again | `0`, `false`, `no`, `off` or blank. Any other value in any of those places refuses, and so does one the agent cannot read | Same |
 
@@ -422,9 +426,11 @@ docker compose exec db psql -U posturermm posturermm
 
 ### Upgrading
 
-**Back up first** ([Backup & Restore](#backup--restore)): migrations cannot be
-undone. Then follow the [quickstart](quickstart.md#upgrade); `up -d`
-creates the [database roles](configuration.md#your-own-postgresql).
+The [quickstart](quickstart.md#upgrade) one-liner backs up first
+([Backup & Restore](#backup--restore); migrations cannot be undone), then pulls
+and starts the new release; `up -d` creates the
+[database roles](configuration.md#your-own-postgresql). Upgrading by hand, run
+`sudo ./backup.sh` first.
 The [release notes](release-notes.md) cover skipped versions; a manual step stops the
 backend at start and prints the recipe.
 
@@ -508,6 +514,17 @@ against your own PostgreSQL too. JIT was the only variable:
 | patching fleet queue | 178 ms | 72 ms |
 
 No query was faster with JIT on.
+
+### The database container needs 256 MB of shared memory
+
+Postgres keeps its parallel-query and statistics memory in `/dev/shm`, and every
+open pooled connection holds about 1 MB of it. Docker's default is 64 MB, which
+fills on a busy install and fails a heavy report (the evidence pack) with
+`could not resize shared memory segment ... No space left on device`. The
+shipped `docker-compose.yml` sets `shm_size: 256m` on `db`; it is a ceiling, not
+a reservation, so an idle install uses a few MB of it. Compose applies it when
+the container is recreated, so after upgrading run `docker compose up -d`. If
+you run the database yourself in Docker, pass `--shm-size=256m`.
 
 ### Data retention
 
@@ -675,56 +692,18 @@ auto-provisions a new internal CA, JWT signing secret and TOTP key on first
 boot: the UI looks healthy while enrolled agents reject the new certificate and
 TOTP enrollments and backup codes stop working.
 
-Run the backup from the directory holding `docker-compose.yml` and `.env`. It
-briefly stops the backend so its volumes cannot change mid-archive, and works
-from an offline bundle too.
-
 ```bash
-# Create one private directory for the entire backup set.
-BACKUP_DIR="$(pwd)/posturermm-backup-$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -m 700 "$BACKUP_DIR"
-cp --preserve=mode .env "$BACKUP_DIR/.env"
-
-# Record the CA fingerprint now, so the restore has something to compare against.
-docker compose exec -T backend cat /app/tls/ca.crt |
-  openssl x509 -noout -fingerprint -sha256 > "$BACKUP_DIR/ca-fingerprint.txt"
-
-# Quiesce the service that mounts the volumes being archived.
-docker compose stop backend
-
-# Back up PostgreSQL logically; do not copy its live data-directory volume.
-# The dump lands under a .part name and is renamed only once its completion
-# marker is present. A dump that dies part-way — the database stopped, the disk
-# full — leaves no posturermm.sql at all, so every step below fails loudly
-# instead of checksumming and shipping a backup that restores to nothing.
-docker compose exec -T db pg_dump -U posturermm posturermm \
-  > "$BACKUP_DIR/posturermm.sql.part"
-tail -n 5 "$BACKUP_DIR/posturermm.sql.part" | grep -q 'PostgreSQL database dump complete' &&
-  mv "$BACKUP_DIR/posturermm.sql.part" "$BACKUP_DIR/posturermm.sql"
-
-# Archive every non-regenerable application volume, preserving dotfiles,
-# ownership, and permissions. Exclude the separately-mounted downloads cache
-# from /app/data.
-ARCHIVE_IMAGE="$(docker inspect posturermm-db --format '{{.Config.Image}}')"
-docker run --rm --volumes-from posturermm-backend \
-  --mount "type=bind,src=$BACKUP_DIR,dst=/backup" "$ARCHIVE_IMAGE" \
-  tar --exclude=./downloads -czf /backup/posturermm-data.tar.gz -C /app/data .
-docker run --rm --volumes-from posturermm-backend \
-  --mount "type=bind,src=$BACKUP_DIR,dst=/backup" "$ARCHIVE_IMAGE" \
-  tar -czf /backup/posturermm-tls.tar.gz -C /app/tls .
-
-# Make later corruption detectable, then return the application to service.
-# These sums cover only what happens to the files after this point; the dump's
-# own completeness was settled above, by the rename.
-(
-  cd "$BACKUP_DIR"
-  sha256sum .env posturermm.sql posturermm-data.tar.gz \
-    posturermm-tls.tar.gz ca-fingerprint.txt > SHA256SUMS
-)
-docker compose start backend
-until docker compose exec -T backend curl -sf http://localhost:3000/health/ready \
-  >/dev/null; do sleep 2; done
+sudo ./backup.sh
 ```
+
+Run it from the directory holding `docker-compose.yml` and `.env` (`/opt/posturermm` for an
+install made by the one-line command); `backup.sh` ships with every release beside `preflight.sh`,
+and an offline bundle carries it too. It briefly stops the backend so its volumes cannot change
+mid-archive, writes the set to a private `posturermm-backup-<UTC timestamp>` folder next to
+`docker-compose.yml`, with a `SHA256SUMS` file covering it, and restarts the backend, waiting until it is
+ready. If any step fails it restarts the backend, removes the incomplete folder and exits non-zero.
+The one-line upgrade runs it for you first. An install made before `backup.sh` existed gets it with
+`curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/backup.sh`, saved beside `preflight.sh`.
 
 Copy the whole directory off-host as one unit. It holds database contents,
 private keys, authentication secrets and the database password — store it with

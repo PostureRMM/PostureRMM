@@ -2,7 +2,52 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](../README.md#upgrade).
 
-Jump to: [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.38.2"></a>
+
+## Version 1.38.2
+
+One-line install and upgrade, scopes by tag and site, Linux package deploy, and container-aware agents.
+
+### Upgrading
+
+Back up first; migrations cannot be undone. Then, next to your `docker-compose.yml`:
+
+```bash
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
+docker compose pull && docker compose up -d
+```
+
+No manual steps. From now on, `curl -fsSL https://get.posturermm.com | sudo sh` backs up and upgrades in one line.
+
+### New
+
+- **One-line install and upgrade.** `curl -fsSL https://get.posturermm.com | sudo sh` installs on a fresh Linux host, or backs up and upgrades an existing one.
+- **Aim by tags and sites.** Windows, scans, policies, alert rules and monitors can target tags and sites, not just groups.
+- **Restarts belong to the maintenance window.** A window says whether it may restart machines; with none, nothing restarts unasked.
+- **Install Linux packages** from Deploy → Software.
+- **Container-aware agents.** In an LXC, host-only checks read N/A instead of failing.
+- **Easier enrollment.** One Add endpoints page with inline approve, plus an optional admission window.
+- **Various UI and UX improvements**, plus light, dark and colour-vision themes.
+
+### Fixed
+
+- Linux Vulnerabilities tab failing on very large packages.
+- Heavy reports failing on Docker for lack of shared memory.
+- A Windows agent moved to a new server enrolling twice.
+- Downloads showing as failed while the Bastion connection was closed.
+
+### Security
+
+This release includes security hardening. All installs before 1.38.2 should upgrade.
+
+### Worth knowing
+
+- **Restart rules moved onto maintenance windows**, reaching exactly the machines they did before.
+- **An empty scope now reaches nothing.** Existing "everyone" scopes became Whole fleet on upgrade.
+- **Pages moved:** scripts are under Automation → Library, Audit log is under Operate, and the ATT&CK pages are retired.
+- Performance and Prevention Overviews no longer export; rule pages and Reports still do.
 
 <a id="v1.37.1"></a>
 

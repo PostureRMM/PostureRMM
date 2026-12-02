@@ -86,7 +86,7 @@ What isn't measured yet lowers the maximum instead of counting as a failure, so 
 | **Vulnerabilities** | CVE matching across NVD, MSRC, GHSA, EPSS and CISA KEV, aware of version ranges, for software and the operating system. |
 | **Software** | Inventory on Windows and Linux, one-click install and uninstall, your own `.msi`, `.exe` or `.msix` packages, and a blocklist for unapproved remote-access tools. |
 | **Remote access** | Remote desktop in the browser, a real terminal, file transfer, and scripts with approval and live output. No separate tool, no separate agent. |
-| **Fleet** | Dynamic groups, network discovery, hardware and disk-health inventory, reboot policies with user deferral, custom monitors, and alerts to email, webhooks, Slack, Teams and more. |
+| **Fleet** | Dynamic groups, network discovery, hardware and disk-health inventory, restarts confined to the maintenance windows you allow them in, with a warning to the user, custom monitors, and alerts to email, webhooks, Slack, Teams and more. |
 | **Access and audit** | OIDC single sign-on, role-based access with group scoping, 2FA, scoped API keys, an audit trail you can forward over syslog, and escrowed BitLocker and local admin passwords. |
 
 </details>
@@ -161,7 +161,7 @@ Remote management tools are among the most abused software there is (see [LOLRMM
 ```
 
 - **Everything runs on your network.** Enrollment, scanning, fixes, patch installs, software deployment, remote desktop and reports. Endpoints never reach out, and even Windows Update scanning happens without contacting Microsoft.
-- **The internet only brings fresh content:** new CVEs, patches, baselines and the app catalog. The Bastion fetches it on your schedule. Leave it always on, or open the door for a maintenance window and close it again; anything requested meanwhile queues and goes out next time.
+- **The internet only brings fresh content:** new CVEs, patches, baselines and the app catalog. The Bastion fetches it on your schedule. Leave it always on, or open a Bastion connection and close it again; anything requested meanwhile queues and goes out next time.
 - **Almost nothing leaves.** Your install has an opaque identifier, and it is sent with every feed request; each license check adds your version, tier and active endpoint count. Nothing about your endpoints or their contents ever leaves your server — we never learn which machines you run, what is on them, or what failed a check. No activation and no license token are needed. The identifier is shown in the product with this same sentence beside it.
 - **No cloud version** to migrate you to.
 

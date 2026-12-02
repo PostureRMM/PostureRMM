@@ -97,7 +97,7 @@ one.
 | `POSTURERMM_BASTION__URL` | `http://bastion:8300` | URL the server uses to reach the Bastion — by default the bastion container in the same compose file, so a single-host install sets nothing. Set it only when the Bastion runs on a separate host, e.g. `https://bastion.dmz.example:8443`. |
 | `POSTURERMM_BASTION__SECRET` | generated once and passed between the two containers through a shared volume | Shared secret the server and the Bastion authenticate with. Any string, as long as both sides carry the same one; `openssl rand -hex 32` makes a good one. |
 | `POSTURERMM_FEED__API_URL` | `https://feed.posturermm.com` | Where the Bastion fetches content from. Set it only to point at a mirror of your own. |
-| `POSTURERMM_FEED__DEPLOYMENT_ID` | empty | Identifier for this deployment, sent with each feed request. On a single-host install leave it unset — the server mints one on first boot and sends it, and the Bastion only falls back to this. **A Bastion on its own host has no server to mint one, so there it is required**, and `docker-compose.bastion.yml` will not start without it. Any valid UUID; the server logs the one it minted at boot. |
+| `POSTURERMM_FEED__DEPLOYMENT_ID` | empty | Identifier for this deployment, sent with the Bastion's own feed requests. On a single-host install leave it unset. **A Bastion on its own host cannot read the server's identifier, so there it is required**, and `docker-compose.bastion.yml` will not start without it: take the UUID the server logged when it first started. The server's own identifier is always minted by the server on first boot and cannot be set (see below). |
 | `POSTURERMM_FEED__TIER` | `community` | Feed channel. Leave it at `community`, the only channel the feed publishes. |
 | `POSTURERMM_FEED__SYNC_INTERVAL_HOURS` | `1` | How often the Bastion checks for new content, in hours. |
 | `POSTURERMM_BASTION__STREAM_PACING_MS` | `2000` | Pause between per-stream feed imports on a pull tick. A first sync is a full backfill and running the streams back to back outpaces PostgreSQL checkpointing on a memory-constrained host. The default costs a worst-case backfill about 76 seconds and the steady state nothing, since unchanged streams are skipped by content hash before the pause. `0` disables pacing. |
@@ -114,9 +114,18 @@ Two values are required there, and the compose file refuses to start without eit
 - **`POSTURERMM_BASTION__SECRET` must match on both sides.** There is no shared volume across
   hosts to pass it through, so generate one value — `openssl rand -hex 32` — and put the **same**
   value in the `.env` on both hosts.
-- **`POSTURERMM_FEED__DEPLOYMENT_ID` must be set.** On a single-host install the server mints this
-  and sends it with every request; a Bastion running alone has no server to mint one, and the feed
-  rejects unidentified requests. Take the UUID the server logged at first boot and put it here.
+- **`POSTURERMM_FEED__DEPLOYMENT_ID` must be set.** The feed rejects unidentified requests, and a
+  Bastion running alone has no server to take an identifier from. Take the UUID the server logged
+  at first boot and put it here. It covers the Bastion's own requests only; licence requests carry
+  the server's identifier, which the Bastion passes on unchanged.
+
+### The server's installation ID
+
+The server creates its installation ID itself on first boot (a random UUID) and keeps it in its
+database from then on; an existing install keeps the one it has. There is no setting to choose it.
+<!-- env-setting-allow: names the removed setting so an operator who still has it finds this note -->
+`POSTURERMM_BASTION__DEPLOYMENT_ID` and `[bastion] deployment_id` no longer exist; a server that
+still carries either starts normally, ignores it, and logs a warning naming it. Remove the setting.
 
 ## Keys and logging
 
