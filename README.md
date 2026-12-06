@@ -45,24 +45,6 @@ chmod +x preflight.sh && sudo ./preflight.sh
 No values to choose, no certificates, no DNS. Open the address it prints, sign in, and enroll your first endpoint. First login, requirements and air-gapped installs are in **[docs/quickstart.md](docs/quickstart.md)**.
 
 <details>
-<summary><b>Trying it on a Windows 10 or 11 PC</b></summary>
-
-<br/>
-
-Do the numbered steps under "Before you start" in **[docs/quickstart.md](docs/quickstart.md#install-on-windows)** first, then in PowerShell:
-
-```powershell
-mkdir posturermm; cd posturermm
-curl.exe -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
-curl.exe -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/preflight.ps1
-powershell -ExecutionPolicy Bypass -File .\preflight.ps1
-```
-
-Windows Server can't host the server, because Docker Desktop runs on Windows 10 and 11 only. Run a small Linux VM in Hyper-V and use the Linux install instead. Windows Server stays a supported endpoint.
-
-</details>
-
-<details>
 <summary><b>Features and the Posture Score</b></summary>
 
 <br/>
