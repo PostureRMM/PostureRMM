@@ -7,13 +7,15 @@ Already running PostureRMM? Jump to [Upgrade](#upgrade).
 
 ## Requirements
 
-A Linux host (Windows 10 or 11: [see below](#install-on-windows)) with at least 4 GB of RAM, 10 GB free and `curl`, running Docker Engine 20.10+ with
+A Linux host (Windows Server: [see below](#install-on-windows-server)) with at least 4 GB of RAM, 10 GB free and `curl`, running Docker Engine 20.10+ with
 Compose v2, or Podman 5+ as root. **Nothing to edit** — no values to choose, no certificates to
 obtain, no DNS.
 
 A host with no container runtime needs nothing done by hand: run the install below from a terminal
 and it offers to install one. On RHEL, Rocky and AlmaLinux that is Podman
-from the OS's own repositories; on Debian and Ubuntu it is Docker, through Docker's installer. It
+from the OS's own repositories; on Debian and Ubuntu it is Docker, through Docker's installer, which
+needs the internet (a host with no route to it is told which packages to install instead; see
+[Air-gapped install](#air-gapped-install)). It
 shows the commands and asks first, and it never replaces a runtime that is already there. Run
 without a terminal (from a configuration-management tool, say), it installs nothing and prints the
 commands instead. SELinux can stay enforcing, and firewalld needs no change.
@@ -55,64 +57,38 @@ mkdir posturermm && cd posturermm
 curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
 curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/preflight.sh
 curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/backup.sh
-chmod +x preflight.sh backup.sh && sudo ./preflight.sh
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/restore.sh
+chmod +x preflight.sh backup.sh restore.sh && sudo ./preflight.sh
 ```
 
-## Install on Windows
+## Install on Windows Server
 
-A Windows PC is for trying PostureRMM. Docker Desktop runs only while someone is signed in, so
-after a restart (Windows Update restarts a PC overnight) the server is down until someone signs in
-and Docker Desktop, a few minutes later, reports "Engine running"; enrolled agents wait meanwhile.
-For a server that runs unattended, use a Linux host, or a small Linux VM in Hyper-V, and the Linux
-install above.
+On **Windows Server 2022 or 2025** with Desktop Experience, 4 GB of RAM and 10 GB free. No Docker,
+no PowerShell and nothing to download beyond the installer:
 
-**Before you start**, on a Windows 10 or 11 PC with 8 GB of RAM (Docker gives containers half of
-it by default) and 10 GB free:
+1. Download [PostureRMM-Server-Setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/PostureRMM-Server-Setup.exe)
+   and run it as an administrator. It is not code-signed yet, so Windows may say "Windows protected your
+   PC": choose **More info**, then **Run anyway**.
+2. Choose **Standard** to run the database, server and Bastion on this machine, or **Advanced** to
+   choose components, such as a Bastion on its own DMZ host ([PRODUCTION.md](PRODUCTION.md#bastion-in-a-dmz)).
+3. Keep ports 443 and 80 unless something else uses them. The installer names a port another program
+   holds (IIS often holds 80) before it changes anything. Give a **server name** if you have a DNS
+   name for this machine (such as `rmm.example.local`): agents keep the name they were installed with,
+   and the server's certificate is issued for it. Left blank, it uses this machine's IP address.
+4. The last page shows the address and the one-time password for `admin@localhost`, and opens the
+   browser. Sign in as below. Missed it? In an administrator Command Prompt:
+   `type C:\ProgramData\PostureRMM\Server\backend\data\bootstrap-admin-password`
 
-1. Turn on hardware virtualisation (Intel VT-x or AMD SVM Mode) in the PC's firmware settings if it is
-   off. WSL 2 needs it.
-2. Download [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) (about
-   600 MB) and run the installer as an administrator.
-3. Keep "Use WSL 2" ticked and accept the Docker Subscription Service Agreement.
-4. Restart Windows when the installer asks.
-5. If Docker Desktop says WSL is missing or out of date, run `wsl --install --no-distribution` in an
-   administrator PowerShell and restart if it asks. Close the "Welcome to WSL" window if one opens.
-6. Open Docker Desktop from the Start menu. It does not start on its own the first time.
-7. On the "Welcome to Docker" screen, choose **Skip** (or sign in). Docker Desktop answers nothing
-   while that screen waits.
-8. Wait for "Engine running", about 3 minutes the first time.
+It runs as three Windows services: `PostureRMM-PostgreSQL`, `PostureRMM-Server` and `PostureRMM-Bastion`.
+They start with Windows, and the installer opens the firewall for its two ports only. The database is a
+private PostgreSQL 17 on `127.0.0.1:55432`, so a PostgreSQL you already run keeps port 5432. Settings,
+data and logs are under `C:\ProgramData\PostureRMM\Server`.
 
-`preflight.ps1` checks these in order and, if one is missing, prints the next one. It also turns on
-Docker Desktop's "Start Docker Desktop when you sign in", so signing in brings the server back.
-Then, in PowerShell, no administrator prompt:
-
-```powershell
-mkdir posturermm; cd posturermm
-curl.exe -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
-curl.exe -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/preflight.ps1
-powershell -ExecutionPolicy Bypass -File .\preflight.ps1
-```
-
-Windows Server can't host the PostureRMM server: Docker Desktop runs on Windows 10 and 11 only. Run a small Linux VM in
-Hyper-V and use the Linux install above; Windows Server stays a supported endpoint.
-
-`preflight.ps1` does what `preflight.sh` does, and `-ExecutionPolicy Bypass` applies to this one run
-only; nothing machine-wide changes. If Docker has too little RAM it stops within seconds, before
-anything downloads, and prints the `.wslconfig` fix. If another program holds port 80 or 443 (IIS often holds 80),
-it names the program. Windows then asks whether to let Docker Desktop Backend through its firewall,
-in a window that can hide behind Docker's: choose Allow, or other machines cannot reach the server.
-If you dismissed it, `preflight.ps1` says so when it finds the block, and this administrator PowerShell
-line fixes it:
-
-```powershell
-Get-NetFirewallRule -DisplayName 'Docker Desktop Backend' | Set-NetFirewallRule -Action Allow
-```
-
-Log in as below, with `docker compose` commands run in the same folder.
-
-Docker Desktop is free for personal use, education, non-commercial open source and businesses with
-fewer than 250 employees and under $10 million in annual revenue; larger organisations need a paid
-Docker subscription. The air-gapped install is not supported on Windows; use a Linux host.
+**Upgrade** by running the newer `PostureRMM-Server-Setup.exe`. Before it replaces any file it backs the
+database up to `C:\ProgramData\PostureRMM\Server\backups`, and the last page names the backup file. If the
+backup fails, setup stops, replaces no file and starts the old services again. A database of your own is not
+backed up by setup. **Uninstall** from Windows Settings → Apps →
+Installed apps: it asks whether to delete the data, and keeps it unless you say yes.
 
 ## First login
 
@@ -135,12 +111,13 @@ Your browser will warn that the certificate is not trusted: the server made its 
 [PRODUCTION.md](PRODUCTION.md#tls-and-agent-trust).
 
 You will then choose your own password (12 characters or more) and set up an authenticator app, so have
-your phone or password manager ready and keep the backup codes it shows. The three steps (**Sign in**,
-**Secure your account**, **First endpoint**) are drawn above the card, and once the authenticator is set
-up you land on **Add endpoints** rather than an empty Dashboard.
+your phone or password manager ready. Enter the code it shows and the page then lists your backup codes,
+once: save them before you continue. The three steps (**Sign in**, **Secure your account**,
+**First endpoint**) are drawn above the card, and once you continue you land on **Add endpoints** rather
+than an empty Dashboard.
 
 This password is one-time: once you change it, the next restart replaces that file with a note
-saying so. If you lose it, [PRODUCTION.md](PRODUCTION.md#troubleshooting) has the reset command.
+saying so. If you lose it, [PRODUCTION.md](PRODUCTION.md#reset-admin-password) has the reset command.
 
 Add your first endpoint with **Add endpoints** (the button on an empty Dashboard, or
 under **Endpoints**), which hands you a one-line PowerShell command to run on it. For a Linux endpoint the same screen shows:
@@ -158,13 +135,13 @@ SHA-256 against the value printed on the page before it runs. See
 [PRODUCTION.md](PRODUCTION.md#tls-and-agent-trust).
 
 These commands carry no install key, so the endpoint arrives in the approval queue rather than
-straight into the fleet. Admit it from the same screen — or from **Approvals** under
+straight into the fleet; the installer's last lines say so and point at **Approvals**. Admit it from the same screen — or from **Approvals** under
 **Endpoints → Enrollment** — and its first compliance scan finishes a few
 minutes later. Bringing up a rack? Under **Arrivals**, choose how long and press **Admit** to
 admit new devices automatically for that stretch (15 minutes to 24 hours); it closes itself, or
 press **Close now**.
 
-To do the same without the web UI, use an API key with the Admin role:
+To do the same without the web UI, use an API key with the Admin role (when you create it through the API, send `"role": "admin"`; a key made without a role is read-only):
 `GET /api/v1/enrollment-requests` lists the waiting endpoints,
 `POST /api/v1/enrollment-requests/<id>/approve` admits one (send `{}`, or a `group_id` and
 `tag_ids` to place it), and `DELETE /api/v1/enrollment-requests/<id>` discards it. **Settings → API
@@ -181,14 +158,25 @@ cd posturermm-offline-vX.Y.Z
 ./install.sh
 ```
 
-On a Podman host, run it with `sudo`. A host with no runtime at all gets one from `sudo ./preflight.sh`
-first, installed from your OS repositories' local mirror; then run `./install.sh`. The bundle carries
-the Compose plugin Podman needs.
+The bundle carries the PostureRMM images, the agent installers and the Compose plugin Podman needs.
+It does not carry a container runtime, so what the host needs first depends on its OS family:
+
+- **RHEL, Rocky Linux and AlmaLinux:** nothing. Run `sudo ./install.sh`. A host with no runtime is
+  offered the `podman` and `podman-docker` packages from your dnf repositories (point dnf at your own
+  mirror) and the bundled Compose plugin. It shows the commands and asks first.
+- **Debian and Ubuntu:** install Docker Engine and the Compose plugin from your own package mirror
+  before `./install.sh`: the packages `docker-ce`, `docker-ce-cli`, `containerd.io` and
+  `docker-compose-plugin`. Docker's own installer script needs the internet, so with no route to it
+  `install.sh` lists these packages and stops; it downloads nothing.
+
+`install.sh` checks the runtime and Compose first, and stops with the fix if either is missing, before
+it loads anything.
 
 Same stack, with `docker load` in front of the pull. `install.sh` loads the bundled images, puts
-the agent installer in place and then runs `preflight.sh`, the same script the online quickstart
-runs, which checks the host, generates the database password and starts the stack. The agent installer
-travels inside the bundle, so first enrollment works with no internet at any point.
+the agent installer in place, says which versions it put there, and then runs `preflight.sh`, the same
+script the online quickstart runs, which checks the host, generates the database password and starts
+the stack. The agent installer travels inside the bundle, so first enrollment works with no internet at
+any point.
 
 ## Upgrade
 
@@ -202,9 +190,34 @@ prints the version before and after, and the folder holding the backup. If the b
 stops before changing anything. `--no-backup` skips the backup, and `--version X.Y.Z` upgrades to
 that release instead of the newest.
 
+Run from any folder: the install is found from the running stack. When the stack was started
+from another folder than the one you are in, the script says which folder it upgrades and leaves
+the current one alone. It never installs a second copy beside an existing one. If PostureRMM
+containers or its database volume exist but no install folder can be found (after
+`docker compose down`, say), it stops, names what it found and asks you to run it again from the
+install folder or with `--dir <folder>`. Nothing is changed. A folder only counts as the install
+when the database volume belongs to it, so an old copy of `docker-compose.yml` and `.env` (an
+extracted release, a backup) is refused rather than mistaken for the install. A folder you moved
+or renamed needs `COMPOSE_PROJECT_NAME=<old name>` in its `.env`; the message gives the name.
+
+An install that is stopped can be upgraded too, also after `docker compose down`. The backup
+starts only the database, dumps it, and stops it again; the backend is not started until the
+upgrade itself starts it.
+
+Before the backup it checks that the disk holding the install folder has room for the database
+and the data volumes, with a margin. When it does not, it stops before touching anything, says
+how much space is needed, and offers `--no-backup`. Free some space first if you can: the
+backup is what lets you go back.
+
+After the restart it waits for as long as the database migrations need, and prints "Still
+starting" every half minute while it does. Large databases can take several minutes. It gives up
+only when the backend stops, writes nothing to its log for 15 minutes, or 2 hours pass; the
+message then names the backup folder and the way back, `sudo ./restore.sh <folder>` run in the install
+folder ([how](PRODUCTION.md#restore-on-the-same-host)); there is no reason to restore while it is still working.
+
 ### Prefer to read the script first?
 
-Back up first with `sudo ./backup.sh`, which every release ships beside `preflight.sh`
+Back up first with `sudo ./backup.sh`, which every release ships beside `preflight.sh` (and `restore.sh`, the way back)
 ([how](PRODUCTION.md#backup--restore)). Then, in the folder
 holding your `docker-compose.yml` (in PowerShell, `curl.exe -LO`; on Linux, `sudo` before `docker`):
 
@@ -217,8 +230,12 @@ docker compose up -d
 The new `docker-compose.yml` carries its release's version, so there is nothing to edit.
 
 Agents upgrade themselves once the server has the new agent, wherever an upgrade policy
-(Endpoints → Enrollment → Agent versions → Upgrade policies) covers them: inside each machine's maintenance window, or
-at once on a machine with none. What changed and any manual step, for every release you are
+(Endpoints → Enrollment → Upgrade policies) covers them: inside each machine's maintenance window, or
+at once on a machine with none. Upgrade policies are a ranked list and the first enabled one that
+covers a machine is the only one that acts on it. Put a policy for the machines you want held back
+(or tried first) above the whole-fleet **Default**, which is always last, and use Move up and Move
+down to order the rest. Each row shows how many machines it reaches and how many it governs; the
+governs count opens exactly those machines. What changed and any manual step, for every release you are
 skipping: the [release notes](https://github.com/PostureRMM/PostureRMM/blob/main/docs/release-notes.md). Pinning a
 version: [configuration.md](configuration.md).
 

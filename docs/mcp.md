@@ -22,7 +22,7 @@ on it.
 
 1. Sign in as the person the AI client should act as.
 2. Open **My account**, find the **API access** card and choose **Create API key**.
-3. Set **Role** to **Auditor**. An Auditor key reads the whole Organization and
+3. Leave **Role** on **Auditor**, where a new key starts. An Auditor key reads the whole Organization and
    can never write, so it is the right key for an AI client that only looks. A
    key never exceeds its owner's role, and it is limited to its owner's groups,
    so a Helpdesk user's key sees only what that user sees in the console.
@@ -30,7 +30,10 @@ on it.
    changes](#letting-an-ai-client-make-changes)).
 5. Copy the key (`frt_…`). It is shown once.
 
-Give the key an expiry, and revoke it from the same card when you are done.
+A new key expires after 90 days; pick a shorter lifetime if the AI client needs
+it for less. Revoke the key from the same card when you are done. A key made through
+`POST /api/v1/auth/api-keys` starts the same way: with no `role` it is an Auditor key, and with no
+`expires_at` it expires after 90 days; send `"expires_at": null` for a key that never expires.
 
 Text in the results, such as hostnames, software names and log lines, comes from
 the managed computers themselves. A model reading it can be misled by text
@@ -139,9 +142,12 @@ API access → Create API key**, tick **Allow AI writes**. The key can then
 do what the tools below do, **within its role and groups**: the same checks the
 console and the API apply. Give it the lowest role that can do the job, which
 must be Operator, Admin or SuperAdmin: an Auditor or Helpdesk key cannot change
-anything, so ticking the box on one is refused. You cannot tick the box on a key
+anything, so the box stays greyed out until you pick a role that can (the API refuses
+it on one). You cannot tick the box on a key
 that exists: make another and revoke the old one. The same choice is
-`"allow_ai_writes": true` on `POST /api/v1/auth/api-keys`.
+`"allow_ai_writes": true` on `POST /api/v1/auth/api-keys`, which also needs a `"role"` from
+that list: a key made through the API without a role is read-only (Auditor, or Helpdesk when your own
+role cannot make an Auditor key), so the request is refused with 422 until you name one.
 
 **A write-enabled key reaches only its owner's groups.** An Admin or Operator
 key may change only machines in the groups its owner is assigned to. An owner

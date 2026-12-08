@@ -3,7 +3,7 @@
   "info": {
     "title": "PostureRMM Integration API",
     "description": "Access to a PostureRMM install, for scripts and integrations: reads, and the writes that pass the same server-side gates as the web UI.\n\nWithin v1 a release may only add: an operation, an optional input, a response field or an enum value. Clients ignore fields they do not know and treat an enum value they do not know as unknown. Lists answer in a `{data, pagination}` envelope; `page` is 1-indexed and `per_page` is clamped to 1-100. The fleet-wide lists (`GET /compliance-results`, `GET /vulnerabilities`) page by `cursor` instead: pass `pagination.next_cursor` back until it is `null`; `per_page` is 1-1000 and there is no total. Every error is `{error, message, details?}`.",
-    "version": "1.38.2"
+    "version": "1.40.1"
   },
   "paths": {
     "/api/v1/admin/bastion/cache-policy": {
@@ -2443,7 +2443,7 @@
         "tags": [
           "alert-rules"
         ],
-        "summary": "Mute an alert rule (Admin; audited): it fires no alert for any endpoint it covers until the mute\nends; muting again replaces the window. Group-limited keys: 403 outside their groups.",
+        "summary": "Mute an alert rule (Admin; audited): it fires no alert for any endpoint it covers until the mute\nends; muting again replaces the window. A monitor's id works too (its alert, `monitor_failing`);\na network device's monitor is a 404. Group-limited keys: 403 outside their groups.",
         "operationId": "mute_alert_rule",
         "parameters": [
           {
@@ -2556,7 +2556,7 @@
         "tags": [
           "alert-rules"
         ],
-        "summary": "Unmute an alert rule (Admin; audited): ends any mute at once; an unmuted rule is answered as it\nis. Judged by group scope as muting is.",
+        "summary": "Unmute an alert rule or a monitor's alert (Admin; audited): ends any mute at once; an unmuted\nrule is answered as it is. Judged by group scope as muting is.",
         "operationId": "unmute_alert_rule",
         "parameters": [
           {
@@ -4659,7 +4659,7 @@
             }
           },
           "422": {
-            "description": "The body is not an API key request, or `allow_ai_writes` is set on a role that cannot make changes (Auditor, Helpdesk)",
+            "description": "The body is not an API key request, or `allow_ai_writes` is set without a `role`, or on a role that cannot make changes (Auditor, Helpdesk)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7168,196 +7168,6 @@
         }
       }
     },
-    "/api/v1/compliance/mandates": {
-      "get": {
-        "tags": [
-          "compliance"
-        ],
-        "summary": "Every mandate (HIPAA, PCI DSS, SOC 2, ...) with how much of it this fleet's\nmeasured checks cover. Paged in memory (default 50 per page).",
-        "operationId": "list_mandates",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "description": "Page number, 1-indexed.",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 1,
-              "minimum": 1
-            }
-          },
-          {
-            "name": "per_page",
-            "in": "query",
-            "description": "Rows per page, clamped to 1-100.",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "default": 50,
-              "maximum": 100,
-              "minimum": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "A page of mandates with their coverage",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PaginatedResponse_MandateSummaryResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "A path or query parameter does not parse.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No credential, or one that is expired or revoked.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The key's role or group scope does not allow this read.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "format": "int64",
-                  "minimum": 0
-                },
-                "description": "Seconds to wait"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/compliance/mandates/{slug}": {
-      "get": {
-        "tags": [
-          "compliance"
-        ],
-        "summary": "One mandate with the coverage of each of its controls.",
-        "operationId": "get_mandate",
-        "parameters": [
-          {
-            "name": "slug",
-            "in": "path",
-            "description": "Mandate slug, from the list",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The mandate and its controls",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MandateDetailResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "A path or query parameter does not parse.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No credential, or one that is expired or revoked.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The key's role or group scope does not allow this read.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The named resource does not exist in the caller's Organization.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "format": "int64",
-                  "minimum": 0
-                },
-                "description": "Seconds to wait"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/custom-apps": {
       "get": {
         "tags": [
@@ -8589,7 +8399,7 @@
         "tags": [
           "msp"
         ],
-        "summary": "Organizations an MSP manages, ranked by Posture Score (any role; 403 unless home is an MSP): the\nlatest stored snapshot. A missing pillar means no score, ranked last, not worst.",
+        "summary": "Organizations an MSP manages, best stored Posture Score first (any role; 403 unless home is an\nMSP). No score ranks last. Rows add pillar readings, the Critical issue flag and live endpoint,\ncritical vulnerability and open alert counts.",
         "operationId": "msp_leaderboard",
         "responses": {
           "200": {
@@ -9180,7 +8990,7 @@
         "tags": [
           "posture-actions"
         ],
-        "summary": "Change an action's status, owner or schedule, or accept its risk (Admin only). Acceptance\n(reason, expiry) scores the finding as a pass until expiry, when the action reopens. Audited.",
+        "summary": "Change an action's status, owner or schedule, or accept its risk (Admin only). Accepting\ncovers the whole fleet (422 for a caller limited to groups), takes `risk_accept_expires`\n(default 12 months) and scores as a pass until that date, when it reopens. Audited.",
         "operationId": "patch_action",
         "parameters": [
           {
@@ -9247,6 +9057,16 @@
           },
           "404": {
             "description": "The named resource does not exist in the caller's Organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is well formed, and the server refuses to act on it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11802,7 +11622,7 @@
             }
           },
           "400": {
-            "description": "The body is not JSON, it names neither `endpoint_ids` nor `filter` or names both, names a `filter` without `expected_count`, `endpoint_ids` holds more than 500 ids, `action` is not one of the six, `reason` is missing or shorter than 10 characters for a `reboot` or `upgrade`, or `upgrade` has no stable release to go to",
+            "description": "The body is not JSON, it names neither `endpoint_ids` nor `filter` or names both, names a `filter` without `expected_count`, `endpoint_ids` holds more than 500 ids, `action` is not one of the six, `reboot` names a `filter` instead of `endpoint_ids`, `reason` is missing or shorter than 10 characters for a `reboot` or `upgrade`, or `upgrade` has no stable release to go to",
             "content": {
               "application/json": {
                 "schema": {
@@ -12861,7 +12681,7 @@
         "tags": [
           "compliance"
         ],
-        "summary": "Apply every safe fix on one endpoint (Admin only). Without `confirm` it returns the count it\nwould dispatch; `confirm=true` dispatches. Dangerous and self-severing fixes never run.",
+        "summary": "Apply every safe fix on one endpoint (Admin only). Without `confirm` it lists the fixes it\nwould dispatch; `confirm=true` dispatches. Dangerous and self-severing fixes never run. A\nconfirmation may send the `check_id`s it listed, so that only those still safe run.",
         "operationId": "remediate_safe",
         "parameters": [
           {
@@ -12884,6 +12704,23 @@
             }
           }
         ],
+        "requestBody": {
+          "description": "Optional. An empty or missing body runs every safe fix",
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/BulkSafeConfirm"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "`preview` counts what a confirmed call would dispatch and dispatches nothing. `dispatched` names the deployment that was created",
@@ -24643,6 +24480,581 @@
         }
       }
     },
+    "/api/v1/policies/browser-extensions": {
+      "get": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "The extension policies of this Organization (any role). Default page size 50.",
+        "operationId": "list_extension_policies",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number, 1-indexed.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Rows per page, clamped to 1-100.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of extension policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedResponse_ExtensionPolicyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path or query parameter does not parse.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key's role or group scope does not allow this read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Create an extension policy (Admin). A group-limited key must name its own groups (none, or the\nwhole fleet: 403). 422: a bad name or id, an http address, a repeat, or nothing listed.\nAn enforcing policy reaches its endpoints at once. Audited.",
+        "operationId": "create_extension_policy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExtensionPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The extension policy as created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionPolicyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path or query parameter does not parse.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key's role or group scope does not allow this read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is well formed, and the server refuses to act on it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/policies/browser-extensions/{id}": {
+      "get": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "One extension policy (any role). 404 when the id is not a policy of this Organization.",
+        "operationId": "get_extension_policy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Extension policy id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The extension policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionPolicyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path or query parameter does not parse.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key's role or group scope does not allow this read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Delete an extension policy (Admin; a group-limited key needs every group it covers inside its\nown, 403). Each endpoint it covered is asked to remove what the agent wrote for it; what the\nbrowser installed stays. 404 when not this Organization's. Audited.",
+        "operationId": "delete_extension_policy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Extension policy id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The extension policy is deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path or query parameter does not parse.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key's role or group scope does not allow this read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "Change an extension policy (Admin; a group-limited key needs it inside its groups before and\nafter, 403). Answers the policy as it now stands; a change that alters what an endpoint is\nasked to write reaches it at once. Audited.",
+        "operationId": "update_extension_policy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Extension policy id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExtensionPolicyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The extension policy as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionPolicyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path or query parameter does not parse.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key's role or group scope does not allow this read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request is well formed, and the server refuses to act on it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/policies/browser-extensions/{id}/preview": {
+      "get": {
+        "tags": [
+          "policies"
+        ],
+        "summary": "What enforcing this policy would remove, whatever its mode now (any role), from the inventory\nas last reported: the answer dispatch removes by. A group-limited key reads its own groups'\nendpoints only. Writes and dispatches nothing.",
+        "operationId": "preview_extension_policy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Extension policy id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the policy would remove",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A path or query parameter does not parse.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key's role or group scope does not allow this read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/policies/deployments": {
       "get": {
         "tags": [
@@ -29369,6 +29781,119 @@
         }
       }
     },
+    "/api/v1/proxies/{id}/mode": {
+      "put": {
+        "tags": [
+          "proxies"
+        ],
+        "summary": "Set a proxy's mode (Admin or super admin), as the page does. `edge` names its `dial_address` and\n`ca_pin`, and `secret` unless the proxy is already edge; this server then connects to it within\nseconds. Answers the proxy without a secret. Audited.",
+        "operationId": "set_proxy_mode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Proxy id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProxyModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The proxy as it now stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProxyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An edge proxy's `dial_address` or `ca_pin` is missing or malformed, or `secret` is missing or not the proxy's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No credential, or one that is expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key's role or group scope does not allow this read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body is not a proxy mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int64",
+                  "minimum": 0
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/proxies/{id}/regenerate-secret": {
       "post": {
         "tags": [
@@ -30732,7 +31257,7 @@
         "tags": [
           "reports"
         ],
-        "summary": "Create a scheduled report (Admin or super admin), run under its author's read access and emailed\nto `recipients`. A gone author is `last_status` `failed`. 422 on invalid input. Audited.",
+        "summary": "Create a scheduled report (Admin or super admin), run under its author's read access and emailed\nto `recipients` (required for an email channel). A gone author is `last_status` `failed`. 422 on\ninvalid input. Audited.",
         "operationId": "create_scheduled_report",
         "requestBody": {
           "content": {
@@ -36909,7 +37434,9 @@
           "audit_forwarding_stalled",
           "monitor_failing",
           "certificate_expiring",
-          "benchmark_drift"
+          "benchmark_drift",
+          "app_request_pending",
+          "fix_by_overdue"
         ]
       },
       "AlertEventResponse": {
@@ -38014,7 +38541,7 @@
             }
           }
         ],
-        "description": "A benchmark's verdict. `passes` means every applicable automated rule passes (failures under an\naccepted risk count, `exceptions` of them); `error` is never a pass."
+        "description": "A benchmark's verdict. `passes` means every applicable automated rule passes or fails under an\naccepted risk (`exceptions` of them, never counted as passed); `error` is never a pass."
       },
       "BinaryCacheState": {
         "type": "string",
@@ -38044,17 +38571,32 @@
       "BlockedAppRequest": {
         "type": "object",
         "description": "A banned application, as written.",
-        "required": [
-          "name_pattern"
-        ],
         "properties": {
           "auto_uninstall": {
-            "type": "boolean",
-            "description": "Defaults to `false`: a match is reported, not removed."
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Retired: removal is the blocklist's `mode`. `false` is accepted and ignored; `true` is\nrefused with 422 rather than read as a request that would silently not remove anything.",
+            "deprecated": true
+          },
+          "category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Names a risk category instead of an application (see the category ids the console's\npicker lists). Setting it together with `name_pattern` or `vendor_pattern` is refused\n(422)."
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`block` (the default) or `allow`. An allow entry exempts a match from the blocks of this\nblocklist; a blocklist needs at least one block."
           },
           "name_pattern": {
             "type": "string",
-            "description": "Matched against the installed application's name; required."
+            "description": "Matched against the installed application's name; required unless `category_id` is set,\nand then it must be blank or absent."
           },
           "note": {
             "type": [
@@ -38067,28 +38609,36 @@
               "string",
               "null"
             ],
-            "description": "Matched against the publisher; blank or absent matches any."
+            "description": "Matched against the publisher; blank or absent matches any. Not with `category_id`."
           }
         },
         "additionalProperties": false
       },
       "BlockedAppResponse": {
         "type": "object",
-        "description": "One banned application.",
+        "description": "One banned application, or one exception to the bans.",
         "required": [
+          "kind",
           "name_pattern",
           "vendor_pattern",
-          "auto_uninstall",
+          "category_id",
           "note"
         ],
         "properties": {
-          "auto_uninstall": {
-            "type": "boolean",
-            "description": "Whether a match is uninstalled automatically, where it can be removed\nsilently."
+          "category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The risk category this entry names instead of a pattern (for example `vpn-clients`):\nevery application the category lists matches. Null for a pattern entry. An id this\nserver's content does not carry matches nothing."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`block` bans a match; `allow` exempts a match from the blocks of this blocklist."
           },
           "name_pattern": {
             "type": "string",
-            "description": "Case-insensitive match against the installed application's name. A bare\nstring is a substring match; `*` is the only wildcard."
+            "description": "Case-insensitive match against the installed application's name. A bare\nstring is a substring match; `*` is the only wildcard. Blank for a category entry."
           },
           "note": {
             "type": [
@@ -38113,6 +38663,7 @@
           "name",
           "description",
           "enabled",
+          "mode",
           "entries",
           "whole_fleet",
           "group_ids",
@@ -38153,6 +38704,10 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "description": "`report` raises findings and alerts only; `enforce` also removes matches that can be\nuninstalled silently."
           },
           "name": {
             "type": "string"
@@ -38390,7 +38945,7 @@
               "string",
               "null"
             ],
-            "description": "Every endpoint a list matches, instead of ids: the `/endpoints` list's query string, e.g.\n`status=offline&tag=Prod`, read as the list does; no 500 cap. Requires `expected_count`."
+            "description": "Every endpoint a list matches, instead of ids: the `/endpoints` list's query string, e.g.\n`status=offline&tag=Prod`, read as the list does; no 500 cap. Requires `expected_count`.\nNot accepted for `reboot`: a restart goes only to endpoints named in `endpoint_ids`."
           },
           "reason": {
             "type": [
@@ -38474,6 +39029,24 @@
           }
         }
       },
+      "BulkSafeConfirm": {
+        "type": "object",
+        "description": "The listed fixes the endpoint's last scan found still safe to run. Sent with the confirmation;\nleave the body empty to run every safe fix.",
+        "properties": {
+          "check_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The fixes to run. Leave it out to run every safe fix."
+          }
+        },
+        "additionalProperties": false
+      },
       "BulkSafeResponse": {
         "oneOf": [
           {
@@ -38485,6 +39058,9 @@
                 "type": "object",
                 "required": [
                   "safe_count",
+                  "fixes",
+                  "title",
+                  "verb",
                   "excluded_unsupported"
                 ],
                 "properties": {
@@ -38492,15 +39068,27 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "fixes": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/SafeFix"
+                    }
+                  },
                   "safe_count": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "verb": {
+                    "type": "string"
                   }
                 }
               },
               {
                 "type": "object",
-                "description": "`confirm` was absent: nothing dispatched. `safe_count` is what a confirmed call would\ndispatch; `excluded_unsupported` counts checks this agent cannot run.",
+                "description": "`confirm` was absent: nothing dispatched. `safe_count` is what a confirmed call would\ndispatch and `fixes` lists exactly those, worst first; `title` and `verb` say so in words.\n`excluded_unsupported` counts checks this agent cannot run.",
                 "required": [
                   "outcome"
                 ],
@@ -38514,7 +39102,7 @@
                 }
               }
             ],
-            "description": "`confirm` was absent: nothing dispatched. `safe_count` is what a confirmed call would\ndispatch; `excluded_unsupported` counts checks this agent cannot run."
+            "description": "`confirm` was absent: nothing dispatched. `safe_count` is what a confirmed call would\ndispatch and `fixes` lists exactly those, worst first; `title` and `verb` say so in words.\n`excluded_unsupported` counts checks this agent cannot run."
           },
           {
             "allOf": [
@@ -38526,10 +39114,16 @@
                 "required": [
                   "deployment_id",
                   "dispatched",
+                  "changed_since_preview",
                   "excluded_dangerous",
                   "excluded_unsupported"
                 ],
                 "properties": {
+                  "changed_since_preview": {
+                    "type": "integer",
+                    "description": "With a list of fixes in the request: how many fixes differ from that list, because\nthe endpoint changed since it was shown. Zero without a list.",
+                    "minimum": 0
+                  },
                   "deployment_id": {
                     "type": "string",
                     "format": "uuid"
@@ -40087,16 +40681,6 @@
           "large_audience"
         ]
       },
-      "ControlStatusWire": {
-        "type": "string",
-        "description": "How far a mandate control's cited checks evidence it on this fleet. Treat an unknown value as\nunknown. `not_assessed` is no failure: nothing could be assessed, so it leaves the denominators.",
-        "enum": [
-          "covered",
-          "partial",
-          "uncovered",
-          "not_assessed"
-        ]
-      },
       "CpeConfidenceWire": {
         "type": "string",
         "description": "Confidence of the software-to-CPE match that drives vulnerability matching.",
@@ -40215,7 +40799,7 @@
         "properties": {
           "allow_ai_writes": {
             "type": "boolean",
-            "description": "Let an AI client act through this key on `/mcp` (default false: read tools only). 422 on a\nrole that cannot make changes. Immutable. Endpoint text can steer an AI, so grant sparingly."
+            "description": "Let an AI client act through this key on `/mcp` (default false: read tools only). Needs a\n`role` that can make changes: 422 without one. Immutable. Endpoint text can steer an AI, so\ngrant sparingly."
           },
           "expires_at": {
             "type": [
@@ -40223,7 +40807,7 @@
               "null"
             ],
             "format": "date-time",
-            "description": "When the key stops working. Default: never."
+            "description": "When the key stops working. Default when the field is left out: 90 days from now. An\nexplicit `null` makes a key that never expires."
           },
           "name": {
             "type": "string",
@@ -40233,7 +40817,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/RoleWire",
-                "description": "The key's role ceiling. Default: the caller's own role. It may not exceed it."
+                "description": "The key's role ceiling; above the caller's own role is a 403. Default: `auditor`, or\n`helpdesk` for a caller who cannot create an Auditor key. A script that needs changes must\nsend a role that can make them (`operator`, `admin` or `super_admin`)."
               },
               {
                 "type": "null"
@@ -40478,6 +41062,13 @@
             },
             "description": "Groups of this Organization. A group-limited key must name groups it may write."
           },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`report` (the default) or `enforce`."
+          },
           "name": {
             "type": "string",
             "description": "Up to 255 characters."
@@ -40700,6 +41291,78 @@
           "timezone": {
             "type": "string",
             "description": "An IANA zone name. Defaults to `UTC`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateExtensionPolicyRequest": {
+        "type": "object",
+        "description": "A new extension policy.",
+        "required": [
+          "name",
+          "browser"
+        ],
+        "properties": {
+          "block_unlisted": {
+            "type": "boolean",
+            "description": "Defaults to `false`."
+          },
+          "browser": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Defaults to `true`."
+          },
+          "group_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`report` (the default) or `enforce`."
+          },
+          "name": {
+            "type": "string",
+            "description": "Up to 255 characters."
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionRuleRequest"
+            },
+            "description": "With `block_unlisted` false, at least one."
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Business unit options, by name; only a key without a group limit may name them."
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Only a key without a group limit may name tags."
+          },
+          "whole_fleet": {
+            "type": "boolean",
+            "description": "The whole fleet. Only a key without a group limit may set it; it cannot be combined with\n`group_ids`, `tag_ids` or `sites`. Defaults to `false`: a policy that names nothing\nreaches nothing."
           }
         },
         "additionalProperties": false
@@ -41291,8 +41954,7 @@
           "format",
           "notification_channel_id",
           "frequency",
-          "execution_time",
-          "recipients"
+          "execution_time"
         ],
         "properties": {
           "day_of_month": {
@@ -41340,7 +42002,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Email addresses, at least one."
+            "description": "Email addresses. An email channel needs at least one; any other channel delivers\nwithout them."
           },
           "report_type": {
             "type": "string",
@@ -43114,7 +43776,7 @@
           },
           {
             "type": "object",
-            "description": "Windows disk cleanup against the system volume. A canned script, recorded\nas a Change.",
+            "description": "Disk cleanup against the system volume, by the endpoint's OS family. Windows: temp\nfolders, the update download cache and superseded components. Linux: package caches, the\njournal and old rotated logs; no package is removed. A canned script, recorded as a Change.",
             "required": [
               "action"
             ],
@@ -44966,6 +45628,146 @@
           }
         }
       },
+      "ExtensionPolicyResponse": {
+        "type": "object",
+        "description": "An extension policy.",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "browser",
+          "enabled",
+          "mode",
+          "block_unlisted",
+          "rules",
+          "whole_fleet",
+          "group_ids",
+          "tag_ids",
+          "sites",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "block_unlisted": {
+            "type": "boolean",
+            "description": "Every extension that is neither allowed nor installed here is blocked."
+          },
+          "browser": {
+            "type": "string",
+            "description": "`chrome`, `edge` or `firefox`: a policy is for one browser."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null when none was given."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "group_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "description": "`report` writes nothing to an endpoint; `enforce` writes the browser's policy on every\nendpoint in scope."
+          },
+          "name": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionRuleResponse"
+            }
+          },
+          "sites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "whole_fleet": {
+            "type": "boolean",
+            "description": "True when it covers the whole fleet. With no groups and this false, it reaches nothing."
+          }
+        }
+      },
+      "ExtensionRuleRequest": {
+        "type": "object",
+        "description": "One extension, as written.",
+        "required": [
+          "kind",
+          "extension_id"
+        ],
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "Checked for the policy's browser; one extension is listed once."
+          },
+          "kind": {
+            "type": "string"
+          },
+          "update_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Only on a `force`: an https address to install it from. Firefox needs one."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ExtensionRuleResponse": {
+        "type": "object",
+        "description": "One extension a policy names.",
+        "required": [
+          "kind",
+          "extension_id",
+          "update_url"
+        ],
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "The browser's own id: 32 letters a to p for Chrome and Edge; `name@host` or a braced GUID\nfor Firefox."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`block` (the browser removes it and refuses it), `allow` (exempt from `block_unlisted`) or\n`force` (the browser installs it)."
+          },
+          "update_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where a `force` extension is installed from; null is the browser's own store."
+          }
+        }
+      },
       "FacetBucket": {
         "type": "object",
         "description": "A filter value and how many endpoints carry it.",
@@ -45370,7 +46172,7 @@
           },
           "report_type": {
             "type": "string",
-            "description": "One of compliance, vulnerability, executive, software, patch_status, pci_dss_v4, soc2_type1,\nhipaa, cmmc_l1, cmmc_l2, cyber_essentials_v3, iso27001_annex_a, essential_eight.",
+            "description": "One of compliance, vulnerability, executive, software, patch_status, fix_by, pci_dss_v4,\nsoc2_type1, hipaa, cmmc_l1, cmmc_l2, cyber_essentials_v3, cyber_essentials_plus_v3,\niso27001_annex_a, nist_800_53, essential_eight.",
             "example": "compliance"
           }
         },
@@ -46278,188 +47080,6 @@
           }
         }
       },
-      "MandateControlResponse": {
-        "type": "object",
-        "description": "One control of a mandate.",
-        "required": [
-          "id",
-          "name",
-          "weight",
-          "summary",
-          "status",
-          "measure"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "measure": {
-            "$ref": "#/components/schemas/MandateMeasureResponse"
-          },
-          "name": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/ControlStatusWire",
-            "description": "The worse of what the control's checks say (`measure.status`) and what the Patching or\nPerformance rules it also cites say, so a control cannot read passing while a pillar fails\nit."
-          },
-          "summary": {
-            "type": "string"
-          },
-          "weight": {
-            "type": "number",
-            "format": "double",
-            "description": "How much the control counts toward the mandate's coverage."
-          }
-        }
-      },
-      "MandateDetailResponse": {
-        "type": "object",
-        "description": "One mandate with every control's coverage.",
-        "required": [
-          "slug",
-          "name",
-          "body",
-          "version",
-          "description",
-          "coverage_percent",
-          "controls"
-        ],
-        "properties": {
-          "body": {
-            "type": "string"
-          },
-          "controls": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MandateControlResponse"
-            }
-          },
-          "coverage_percent": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "As on [`MandateSummaryResponse`]."
-          },
-          "description": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string"
-          },
-          "version": {
-            "type": "string"
-          }
-        }
-      },
-      "MandateMeasureResponse": {
-        "type": "object",
-        "description": "The checks a control cites, and how they stand on this fleet.",
-        "required": [
-          "prc_ids",
-          "checks_assessed",
-          "checks_passing",
-          "checks_failing",
-          "checks_errored",
-          "status"
-        ],
-        "properties": {
-          "checks_assessed": {
-            "type": "integer",
-            "format": "int64",
-            "description": "How many of them reached a verdict on this fleet."
-          },
-          "checks_errored": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "checks_failing": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "checks_passing": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "prc_ids": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The check ids the control cites."
-          },
-          "status": {
-            "$ref": "#/components/schemas/ControlStatusWire",
-            "description": "What the cited checks alone say."
-          }
-        }
-      },
-      "MandateSummaryResponse": {
-        "type": "object",
-        "description": "One mandate's coverage on this fleet.",
-        "required": [
-          "slug",
-          "name",
-          "body",
-          "version",
-          "controls_total",
-          "controls_covered",
-          "controls_partial",
-          "controls_uncovered",
-          "controls_not_assessed",
-          "coverage_percent"
-        ],
-        "properties": {
-          "body": {
-            "type": "string",
-            "description": "The body that publishes the mandate."
-          },
-          "controls_covered": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "controls_not_assessed": {
-            "type": "integer",
-            "description": "Controls nothing could be assessed against. They are not failures.",
-            "minimum": 0
-          },
-          "controls_partial": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "controls_total": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "controls_uncovered": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "coverage_percent": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double",
-            "description": "0 to 100, weighted over the assessed controls only. Null when nothing\ncould be assessed: 0 is a measurement and this is not one."
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string",
-            "description": "Stable identifier; the path parameter of the detail read."
-          },
-          "version": {
-            "type": "string"
-          }
-        }
-      },
       "MessageDeliveries": {
         "type": "object",
         "description": "One page of a message's notifications, in the list envelope.",
@@ -46813,9 +47433,38 @@
           "current_score",
           "grade",
           "delta_7d",
-          "stale_snapshot_age_days"
+          "stale_snapshot_age_days",
+          "composite_points",
+          "prevention_points",
+          "patching_points",
+          "performance_points",
+          "critical_issue",
+          "endpoint_count",
+          "online_count",
+          "critical_vuln_count",
+          "open_alert_count"
         ],
         "properties": {
+          "composite_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The composite as the Organization's own dashboard prints it, 0 to 100, from the same stored\nsnapshot as `current_score`. Null with it."
+          },
+          "critical_issue": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "True when any pillar of that snapshot raised its Critical issue flag. Null without a\nreadable snapshot, and for a group-limited key."
+          },
+          "critical_vuln_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Distinct critical CVEs with an open finding on an active endpoint, as the Organization's\ndashboard and Vulnerabilities page count them."
+          },
           "current_score": {
             "type": [
               "integer",
@@ -46832,12 +47481,51 @@
             "format": "int32",
             "description": "`current_score` minus the stored score 6 to 8 days back. Null whenever\n`current_score` is, and when there is no snapshot in that span."
           },
+          "endpoint_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Endpoints in the Organization's listed fleet, as its Endpoints page counts them."
+          },
           "grade": {
             "type": [
               "string",
               "null"
             ],
             "description": "A letter band of `current_score`. Null with it."
+          },
+          "online_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Of those, the ones that read Online."
+          },
+          "open_alert_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Open alert fires the bell counts, as the Organization's Open alerts list shows them."
+          },
+          "patching_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The Patching pillar's reading, as `prevention_points`."
+          },
+          "performance_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The Performance pillar's reading, as `prevention_points`."
+          },
+          "prevention_points": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The Prevention pillar's reading, 0 to 100, from that snapshot. Null while the pillar has\nmeasured nothing, never 0; stated even while the composite is withheld."
           },
           "stale_snapshot_age_days": {
             "type": [
@@ -47785,6 +48473,27 @@
           }
         }
       },
+      "PaginatedResponse_ExtensionPolicyResponse": {
+        "type": "object",
+        "description": "Paginated response wrapper.",
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtensionPolicyResponse"
+            },
+            "description": "The items for the current page"
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/PaginationMeta",
+            "description": "Pagination metadata"
+          }
+        }
+      },
       "PaginatedResponse_FeaturePolicyResponse": {
         "type": "object",
         "description": "Paginated response wrapper.",
@@ -47860,27 +48569,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MaintenanceWindowResponse"
-            },
-            "description": "The items for the current page"
-          },
-          "pagination": {
-            "$ref": "#/components/schemas/PaginationMeta",
-            "description": "Pagination metadata"
-          }
-        }
-      },
-      "PaginatedResponse_MandateSummaryResponse": {
-        "type": "object",
-        "description": "Paginated response wrapper.",
-        "required": [
-          "data",
-          "pagination"
-        ],
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MandateSummaryResponse"
             },
             "description": "The items for the current page"
           },
@@ -48550,7 +49238,7 @@
               "null"
             ],
             "format": "date",
-            "description": "The day an accepted risk lapses. `null` accepts it indefinitely."
+            "description": "The day an accepted risk lapses and is reviewed. With `status: risk_accepted`, left out or\n`null` it is 12 months from today; an acceptance always has one."
           },
           "risk_accept_reason": {
             "type": [
@@ -49648,17 +50336,29 @@
         "description": "The matches of a preview.",
         "required": [
           "app_count",
-          "endpoint_count"
+          "endpoint_count",
+          "removal_count",
+          "removal_endpoint_count"
         ],
         "properties": {
           "app_count": {
             "type": "integer",
-            "description": "Installed applications that match.",
+            "description": "Matching installs: each application counts once for every endpoint it is installed on.",
             "minimum": 0
           },
           "endpoint_count": {
             "type": "integer",
             "description": "Endpoints they are installed on.",
+            "minimum": 0
+          },
+          "removal_count": {
+            "type": "integer",
+            "description": "Of `app_count`, the matches switching the list to enforce would remove: those with a\nsilent uninstaller. The rest stay findings for manual removal.",
+            "minimum": 0
+          },
+          "removal_endpoint_count": {
+            "type": "integer",
+            "description": "Endpoints those removals reach.",
             "minimum": 0
           }
         }
@@ -49799,7 +50499,7 @@
           "compliance_percent": {
             "type": "number",
             "format": "double",
-            "description": "0 to 100, one decimal: passing rules over rules that reached a verdict (pass, fail, error).\nAn error is not a pass; a failure under an accepted risk counts as passing."
+            "description": "0 to 100, one decimal: passing rules over rules that reached a verdict (pass, fail, error).\nAn error is not a pass, nor is a failure under an accepted risk (`excepted` counts it)."
           },
           "enabled": {
             "type": "boolean"
@@ -50173,6 +50873,14 @@
           }
         }
       },
+      "ProxyModeKind": {
+        "type": "string",
+        "description": "Which way a proxy's connections run. Treat a value you do not know as unknown.",
+        "enum": [
+          "segment",
+          "edge"
+        ]
+      },
       "ProxyRelaysResponse": {
         "type": "object",
         "description": "Proxy relays that are up.",
@@ -50240,9 +50948,29 @@
           "last_heartbeat",
           "connected_agents",
           "version",
-          "created_at"
+          "created_at",
+          "mode",
+          "open_connections",
+          "checkins_per_minute",
+          "cap_refusals"
         ],
         "properties": {
+          "cap_refusals": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Agent WebSockets the proxy refused at its cap since it started. Null when not reported."
+          },
+          "checkins_per_minute": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Check-ins the proxy relayed per minute, from its last heartbeat. Null when not reported."
+          },
           "connected_agents": {
             "type": "integer",
             "format": "int64",
@@ -50270,8 +50998,19 @@
             "format": "date-time",
             "description": "The proxy's last heartbeat. RFC 3339. Null when it has never reported."
           },
+          "mode": {
+            "$ref": "#/components/schemas/ProxyModeKind"
+          },
           "name": {
             "type": "string"
+          },
+          "open_connections": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Agent WebSockets open at the proxy's last heartbeat. Null when the proxy does not report it,\nas an older proxy does not: that is not zero."
           },
           "status": {
             "$ref": "#/components/schemas/ProxyStatus"
@@ -51086,6 +51825,42 @@
           }
         }
       },
+      "RemovalResponse": {
+        "type": "object",
+        "description": "One installed extension an enforcing policy would remove.",
+        "required": [
+          "endpoint_id",
+          "hostname",
+          "extension_id",
+          "name",
+          "version"
+        ],
+        "properties": {
+          "endpoint_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "extension_id": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name the browser reported; null when it gave none."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "RemoveBinaryResponse": {
         "type": "object",
         "required": [
@@ -51693,6 +52468,45 @@
           "dispatched",
           "nothing_to_do"
         ]
+      },
+      "SafeFix": {
+        "type": "object",
+        "description": "One fix the preview lists, in the operator's words.",
+        "required": [
+          "check_id",
+          "title",
+          "severity",
+          "from",
+          "to",
+          "restart"
+        ],
+        "properties": {
+          "check_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The check this fix applies. A confirmed request sends these back."
+          },
+          "from": {
+            "type": "string",
+            "description": "What the endpoint reads now, or \"Not reported\"."
+          },
+          "restart": {
+            "type": "string",
+            "description": "Whether the fix can leave a restart owing; the product never restarts the endpoint itself."
+          },
+          "severity": {
+            "type": "string",
+            "description": "The check's severity as a word."
+          },
+          "title": {
+            "type": "string",
+            "description": "The check's title."
+          },
+          "to": {
+            "type": "string",
+            "description": "What the check demands, or \"Not reported\" when it names no value."
+          }
+        }
       },
       "ScanConfigResponse": {
         "type": "object",
@@ -52816,6 +53630,40 @@
           }
         }
       },
+      "SetProxyModeRequest": {
+        "type": "object",
+        "description": "A proxy's mode and, for edge, how this server connects to it.",
+        "required": [
+          "mode"
+        ],
+        "properties": {
+          "ca_pin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Edge only, required for it: the SHA-256 of the proxy's TLS CA, 64 hex characters, colons\nallowed. This server refuses a proxy whose certificate does not chain to it."
+          },
+          "dial_address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Edge only, required for it: `host:port` of the proxy's backend port as this server reaches\nit, such as `proxy.example.com:8444`."
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ProxyModeKind"
+          },
+          "secret": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Edge only: the proxy's own secret (`POSTURERMM_PROXY_SECRET`), required when it is not yet\nan edge proxy. This server keeps it sealed and sends it when it connects. Never echoed."
+          }
+        },
+        "additionalProperties": false
+      },
       "SetPsaCompanyRequest": {
         "type": "object",
         "description": "The company to map to.",
@@ -53870,7 +54718,8 @@
           "deploy_certificate",
           "remove_certificate",
           "plan_apt_packages",
-          "plan_dnf_packages"
+          "plan_dnf_packages",
+          "set_browser_extension_policy"
         ]
       },
       "TenantBrandingResponse": {
@@ -54505,6 +55354,13 @@
             },
             "description": "The groups it ends up covering. They replace the current ones."
           },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`report` or `enforce`."
+          },
           "name": {
             "type": [
               "string",
@@ -54706,6 +55562,97 @@
               "format": "uuid"
             },
             "description": "The tags the endpoint ends up with. They replace its current tags."
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateExtensionPolicyRequest": {
+        "type": "object",
+        "description": "A change to an extension policy. Absent fields stay as they are.",
+        "properties": {
+          "block_unlisted": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "browser": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An explicit `null` clears it."
+          },
+          "enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "group_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`report` or `enforce`."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rules": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ExtensionRuleRequest"
+            },
+            "description": "The list it ends up holding. It replaces the current one."
+          },
+          "sites": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "tag_ids": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "whole_fleet": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "`true` makes it cover the whole fleet and clears its groups; naming any scope clears it."
           }
         },
         "additionalProperties": false
@@ -55358,7 +56305,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Replaces the recipients: at least one."
+            "description": "Replaces the recipients: at least one while the channel is an email channel."
           },
           "report_type": {
             "type": [
@@ -56145,6 +57092,7 @@
           "blocklist_id",
           "blocklist_name",
           "name_pattern",
+          "category_id",
           "app_name",
           "app_version",
           "app_vendor",
@@ -56179,6 +57127,13 @@
           "blocklist_name": {
             "type": "string"
           },
+          "category_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The risk category the matching entry names, null for a pattern entry."
+          },
           "detected_at": {
             "type": "string",
             "format": "date-time"
@@ -56196,7 +57151,7 @@
           },
           "name_pattern": {
             "type": "string",
-            "description": "The entry that matched."
+            "description": "The entry that matched; blank when the entry names a category."
           },
           "remediation_state": {
             "type": "string",
@@ -56511,7 +57466,7 @@
     },
     {
       "name": "compliance",
-      "description": "Compliance results, profiles, pins and mandate coverage"
+      "description": "Compliance results, profiles and pins"
     },
     {
       "name": "custom-apps",
@@ -56595,7 +57550,7 @@
     },
     {
       "name": "policies",
-      "description": "Maintenance windows, schedules, upgrade, patch and recurring deployment policies, patch baselines, app-control blocklists, feature policies and benchmark assignments: list, create, change and delete, and run a deployment policy now"
+      "description": "Maintenance windows, schedules, upgrade, patch and recurring deployment policies, patch baselines, app-control blocklists, browser extension policies, feature policies and benchmark assignments: list, create, change and delete, and run a deployment policy now"
     },
     {
       "name": "posture",

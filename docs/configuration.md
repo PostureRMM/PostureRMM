@@ -54,6 +54,7 @@ and `DATABASE_URL` (owning nothing), with the `pgcrypto` extension available.
 | `POSTURERMM_TLS__ENABLED` | `true` | Whether the server terminates TLS itself. Set `false` only when your own TLS terminator fronts it, in which case the server serves plain HTTP on port 3000 instead. |
 | `POSTURERMM_SERVER__PUBLIC_URL` | `https://<POSTURERMM_DOMAIN>:<POSTURERMM_HTTPS_PORT>` | Full URL written into agent install commands, enrollment links, user invitation links and the SSO redirect URI, and the host the generated certificate is issued for. Set it only when the URL clients use differs from the one above — behind a tunnel, a reverse proxy, or split DNS. |
 | `POSTURERMM_SERVER__CORS_ORIGINS` | empty, meaning same-origin | Browser origins allowed to call this server cross-origin, comma-separated. Empty allows only the origin of `POSTURERMM_SERVER__PUBLIC_URL`, which is all the admin UI needs. Set it only when a browser app you host elsewhere must call this server. A single `*` allows every origin, warns on every boot, and cannot carry session cookies — the CORS spec forbids credentials with a wildcard — so it enables a bearer-token caller to read and nothing else. A browser's cross-origin write or WebSocket upgrade is refused with 403 unless its origin is listed here explicitly; `*` trusts none. |
+| `POSTURERMM_SERVER__AGENT_TRUST_MODE` | derived from the certificate | How agents decide to trust this server's certificate: `system_roots` (the endpoint's own trust store), `pin` (the certificate authority fingerprint carried in the install command) or `tofu` (the certificate authority the agent meets on first contact). Unset, it follows the certificate: `pin` for the one the server generated, `system_roots` for one you brought. Set `system_roots` when a reverse proxy or tunnel in front of the server presents a certificate the server did not generate. An unknown value is ignored with a warning in the server log. |
 | `POSTURERMM_TLS__CA_KEY_PATH` | `/app/tls/ca.key` | Where the internal CA private key lives. It must be an **absolute** path inside the `posturermm-tls` volume; the compose file sets it. Unset, it falls back to a relative default resolved against the container's working directory, which puts the key outside the volume holding the rest of the TLS material and loses it on the next container recreation. |
 
 **Bringing your own certificate.** Obtain it however you like — acme.sh, certbot, a commercial CA —
@@ -95,9 +96,9 @@ one.
 | Setting | Default | What it does |
 |---|---|---|
 | `POSTURERMM_BASTION__URL` | `http://bastion:8300` | URL the server uses to reach the Bastion — by default the bastion container in the same compose file, so a single-host install sets nothing. Set it only when the Bastion runs on a separate host, e.g. `https://bastion.dmz.example:8443`. |
-| `POSTURERMM_BASTION__SECRET` | generated once and passed between the two containers through a shared volume | Shared secret the server and the Bastion authenticate with. Any string, as long as both sides carry the same one; `openssl rand -hex 32` makes a good one. |
+| `POSTURERMM_BASTION__SECRET` | generated once and passed between the two containers through a shared volume | Shared secret the server and the Bastion authenticate with. At least 32 characters, the same on both sides; the Bastion refuses to start on a shorter one. `openssl rand -hex 32` makes a good one. |
 | `POSTURERMM_FEED__API_URL` | `https://feed.posturermm.com` | Where the Bastion fetches content from. Set it only to point at a mirror of your own. |
-| `POSTURERMM_FEED__DEPLOYMENT_ID` | empty | Identifier for this deployment, sent with the Bastion's own feed requests. On a single-host install leave it unset. **A Bastion on its own host cannot read the server's identifier, so there it is required**, and `docker-compose.bastion.yml` will not start without it: take the UUID the server logged when it first started. The server's own identifier is always minted by the server on first boot and cannot be set (see below). |
+| `POSTURERMM_FEED__DEPLOYMENT_ID` | empty | Installation ID of this deployment, sent with the Bastion's own feed requests. On a single-host install leave it unset. **A Bastion on its own host cannot read the server's Installation ID, so there it is required**, and `docker-compose.bastion.yml` will not start without it: copy the Installation ID from Settings → Deployment → License & this install in the server's console. The server's own Installation ID is always minted by the server on first boot and cannot be set (see below). |
 | `POSTURERMM_FEED__TIER` | `community` | Feed channel. Leave it at `community`, the only channel the feed publishes. |
 | `POSTURERMM_FEED__SYNC_INTERVAL_HOURS` | `1` | How often the Bastion checks for new content, in hours. |
 | `POSTURERMM_BASTION__STREAM_PACING_MS` | `2000` | Pause between per-stream feed imports on a pull tick. A first sync is a full backfill and running the streams back to back outpaces PostgreSQL checkpointing on a memory-constrained host. The default costs a worst-case backfill about 76 seconds and the steady state nothing, since unchanged streams are skipped by content hash before the pause. `0` disables pacing. |
@@ -115,14 +116,16 @@ Two values are required there, and the compose file refuses to start without eit
   hosts to pass it through, so generate one value — `openssl rand -hex 32` — and put the **same**
   value in the `.env` on both hosts.
 - **`POSTURERMM_FEED__DEPLOYMENT_ID` must be set.** The feed rejects unidentified requests, and a
-  Bastion running alone has no server to take an identifier from. Take the UUID the server logged
-  at first boot and put it here. It covers the Bastion's own requests only; licence requests carry
-  the server's identifier, which the Bastion passes on unchanged.
+  Bastion running alone has no server to take an Installation ID from. Copy the Installation ID
+  from Settings → Deployment → License & this install in the server's console and put it here. It
+  covers the Bastion's own requests only; licence requests carry the server's Installation ID, which
+  the Bastion passes on unchanged.
 
 ### The server's installation ID
 
 The server creates its installation ID itself on first boot (a random UUID) and keeps it in its
-database from then on; an existing install keeps the one it has. There is no setting to choose it.
+database from then on; an existing install keeps the one it has. The console shows it under
+Settings → Deployment → License & this install. There is no setting to choose it.
 <!-- env-setting-allow: names the removed setting so an operator who still has it finds this note -->
 `POSTURERMM_BASTION__DEPLOYMENT_ID` and `[bastion] deployment_id` no longer exist; a server that
 still carries either starts normally, ignores it, and logs a warning naming it. Remove the setting.
@@ -216,7 +219,9 @@ it through `/mcp`). Reads are not logged.
 ## Where the images come from
 
 The images come from one public namespace — `ghcr.io/posturermm` — which needs no `docker login`.
-That namespace is fixed and there is no setting to change it.
+The shipped `docker-compose.yml` fixes that namespace and no setting changes it. To pull from a
+registry of your own, add a `docker-compose.override.yml` beside it that names your images: see
+[Pushing the images into a private registry](PRODUCTION.md#pushing-the-images-into-a-private-registry).
 
 `NVD_API_KEY` and `GITHUB_TOKEN` are not settings for this stack. The server never calls NVD or
 GitHub directly — vulnerability and application data arrive as prepared content through the Bastion.

@@ -45,6 +45,15 @@ chmod +x preflight.sh && sudo ./preflight.sh
 No values to choose, no certificates, no DNS. Open the address it prints, sign in, and enroll your first endpoint. First login, requirements and air-gapped installs are in **[docs/quickstart.md](docs/quickstart.md)**.
 
 <details>
+<summary><b>On Windows Server</b></summary>
+
+<br/>
+
+Download **[PostureRMM-Server-Setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/PostureRMM-Server-Setup.exe)** onto Windows Server 2022 or 2025 and run it as an administrator. Click Next until it finishes: it installs the database, the server and the Bastion as Windows services and shows the address and first password. Details are in **[docs/quickstart.md](docs/quickstart.md#install-on-windows-server)**.
+
+</details>
+
+<details>
 <summary><b>Features and the Posture Score</b></summary>
 
 <br/>
@@ -58,6 +67,8 @@ Three pillars, equally weighted, rolled into one Posture Score that drills down 
 | **Performance** | Disk health and fill, SSD wear, thermal throttling, battery health, reboot age, time sync and services |
 
 What isn't measured yet lowers the maximum instead of counting as a failure, so a score is never a guess. A new fleet reads "not yet established", not zero.
+
+The **[feature matrix](docs/feature-matrix.md)** lists what each release does, on Windows and on Linux.
 
 **Everything in the box**
 
@@ -80,41 +91,43 @@ What isn't measured yet lowers the maximum instead of counting as a failure, so 
 
 Every screen is the product running against a demo fleet of 25 endpoints: made-up hostnames, real public CVEs.
 
-<img src="./docs/screenshots/dashboard.png" alt="The dashboard: the Posture Score with its trend, the three pillars each with its top finding, and open CVEs by severity and age" width="900" />
+<img src="./docs/screenshots/dashboard.png" alt="The Dashboard: a Posture score of 86 with its trend, the Prevention, Patching and Performance scores each with its main gap, the age of open CVEs by severity, the share of fixes that met their fix-by date, and a severity trend" width="900" />
 
-<img src="./docs/screenshots/fleet.png" alt="The Endpoints page: the fleet posture card above a list of 25 Windows and Linux endpoints with Prevention, Patching, Performance and Posture scores" width="900" />
+<img src="./docs/screenshots/fleet.png" alt="The Endpoints page, with an Add endpoints button and Endpoints, Enrollment and Network tabs: a fleet posture of 86 above a list of 25 Windows and Linux endpoints with their Posture, Prevention, Patching and Performance scores" width="900" />
 
-<img src="./docs/screenshots/device.png" alt="A Windows Server 2016 file server with a critical posture score, a nearly full system disk and actively exploited CVEs open" width="900" />
+<img src="./docs/screenshots/device.png" alt="One endpoint, a Windows Server 2016 file server with a Poor posture score of 30: its findings by pillar, live CPU, memory and disk use with a nearly full system disk, protection readings, and recent activity" width="900" />
 
-<img src="./docs/screenshots/benchmarks.png" alt="The Benchmarks page: DISA STIG verdicts for Windows, Linux and the browsers" width="900" />
+<img src="./docs/screenshots/benchmarks.png" alt="The Standards page: the DISA STIG and Microsoft Security Baseline benchmarks that apply to the fleet, each with the endpoints that have gaps, the endpoints not measured, how many pass, and a Fix gaps action" width="900" />
 
-<img src="./docs/screenshots/software.png" alt="The Software page: installed applications with fleet footprint, update status, CVE and KEV counts, and an Update or Deploy action per row" width="900" />
+<img src="./docs/screenshots/software.png" alt="The Installed software page: 15 titles, each with its vendor, fleet footprint, update status, CVE and KEV counts and an Update or Deploy action, and the installed version in the name where a title is installed in more than one version" width="900" />
 
-<img src="./docs/screenshots/vulnerabilities.png" alt="The Vulnerabilities page: open CVEs matched to installed software, with KEV markers, CVSS, EPSS, risk and how many endpoints each reaches" width="900" />
+<img src="./docs/screenshots/vulnerabilities.png" alt="The Vulnerabilities page: 13 open CVEs matched to installed software, with severity, CVSS, EPSS, risk and the CISA KEV due date for each" width="900" />
 
-<img src="./docs/screenshots/deploy.png" alt="The Deploy page for one CVE: seven endpoints, and the plan listing five Windows updates in install order" width="900" />
+<img src="./docs/screenshots/deploy.png" alt="The Deploy page for one CVE: the What, Who and When steps beside a plan of five Windows updates in install order for seven endpoints, ending in a Deploy button" width="900" />
 
-<img src="./docs/screenshots/bastion.png" alt="The Bastion page: last and next sync times, the sync interval, and a package cache of app installers and Windows updates" width="900" />
+<img src="./docs/screenshots/bastion.png" alt="The Bastion page: the last and next sync with the sync interval, an empty queue with nothing stalled, and feed sync health showing a verified signature, its signing key and the manifest hash" width="900" />
 
 </details>
 
 <details>
-<summary><b>Compliance content: eighteen platforms</b></summary>
+<summary><b>Compliance content: twenty-one platforms</b></summary>
 
 <br/>
 
-**4,406 atomic compliance checks**, imported from upstream DISA SCAP/XCCDF, the Microsoft Security Compliance Toolkit and ComplianceAsCode by dedicated importers, not hand-transcribed, alongside PostureRMM's own hardening checks.
+**5,069 atomic compliance checks**, imported from upstream DISA SCAP/XCCDF, the Microsoft Security Compliance Toolkit and ComplianceAsCode by dedicated importers, not hand-transcribed, alongside PostureRMM's own hardening checks.
 
 | Platform | Checks |
 |---|---|
-| Windows 11 · 10 | 573 · 515 |
-| Windows Server 2022 · 2019 · 2016 · 2025 | 458 · 453 · 338 · 494 |
-| Microsoft 365 Apps · Edge · Chrome · Firefox · Acrobat Reader | 202 · 79 · 39 · 26 · 2 |
+| Windows 11 · 10 | 618 · 560 |
+| Windows Server 2022 · 2019 · 2016 · 2025 | 460 · 455 · 340 · 497 |
+| Microsoft 365 Apps · Edge · Chrome · Firefox · Acrobat Reader · Acrobat Pro | 325 · 79 · 39 · 26 · 23 · 22 |
+| Defender Antivirus | 43 |
+| Defender Firewall | 20 |
 | Ubuntu 22.04 · 24.04 · 26.04 | 103 · 103 · 65 |
 | Debian 12 · 13 | 208 · 208 |
-| RHEL 9 · 10 (and Rocky, AlmaLinux) | 249 · 291 |
+| RHEL 9 · 10 (and Rocky, AlmaLinux) | 403 · 472 |
 
-Seven mandate crosswalks (HIPAA, PCI DSS v4, SOC 2 CC, ISO 27001 Annex A, CMMC L1 and L2, Cyber Essentials) map regulatory controls to the checks that answer them, and the ACSC Essential Eight is a coverage lens that reports what is measured and never claims a maturity level. Checks and posture rules are YAML, not code: you can read them, and so can your auditor.
+The ACSC Essential Eight, Cyber Essentials v3.3, ISO/IEC 27001:2022 Annex A, NIST SP 800-53 Rev 5.2.0, CMMC Levels 1 and 2, the HIPAA Security Rule, PCI DSS v4.0.1 and the SOC 2 common criteria are coverage lenses that list every requirement, report what is measured, name who holds the evidence for the rest, and never claim a level or certification. Checks and posture rules are YAML, not code: you can read them, and so can your auditor.
 
 </details>
 
@@ -144,7 +157,7 @@ Remote management tools are among the most abused software there is (see [LOLRMM
 
 - **Everything runs on your network.** Enrollment, scanning, fixes, patch installs, software deployment, remote desktop and reports. Endpoints never reach out, and even Windows Update scanning happens without contacting Microsoft.
 - **The internet only brings fresh content:** new CVEs, patches, baselines and the app catalog. The Bastion fetches it on your schedule. Leave it always on, or open a Bastion connection and close it again; anything requested meanwhile queues and goes out next time.
-- **Almost nothing leaves.** Your install has an opaque identifier, and it is sent with every feed request; each license check adds your version, tier and active endpoint count. Nothing about your endpoints or their contents ever leaves your server — we never learn which machines you run, what is on them, or what failed a check. No activation and no license token are needed. The identifier is shown in the product with this same sentence beside it.
+- **Almost nothing leaves.** Your install has an opaque identifier, and it is sent with every feed request; each license check adds your version, tier and active endpoint count. Nothing about your endpoints or their contents ever leaves your server — we never learn which machines you run, what is on them, or what failed a check. No activation and no license token are needed. The identifier is shown in the product with this same sentence one click from it.
 - **No cloud version** to migrate you to.
 
 </details>

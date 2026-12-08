@@ -2,7 +2,47 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](../README.md#upgrade).
 
-Jump to: [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.40.1"></a>
+
+## Version 1.40.1
+
+Compliance frameworks become full checklists, the server installs natively on Windows, and the app says in plain words what it found and what each button will do.
+
+### Upgrading
+
+```bash
+curl -fsSL https://get.posturermm.com | sudo sh
+```
+
+It backs up first, then upgrades. Offline, or upgrading by hand: follow the upgrade steps linked at the end of these notes. No manual steps.
+
+### New
+
+- **Framework checklists.** PCI DSS, SOC 2, CMMC, ISO 27001, HIPAA, NIST 800-53, Cyber Essentials and Essential Eight list every requirement, what passes it, and evidence you can export.
+- **A Windows installer for the server.** One setup.exe, with a backup script that saves everything a restore needs.
+- **Vulnerability due dates.** Set a fix-by policy, then see what is due and overdue.
+- **A clearer dashboard and reports.** Your score, its trend and each area's biggest problem; a report on screen is the PDF you send.
+- **Open ports by program.** Each endpoint lists the programs that listen, and whether the firewall lets them through.
+
+### Fixed
+
+- **Deploy counted endpoints an update could not run on.** It now says who gets each update, who is skipped and why.
+- **A restart read Done while Windows was still installing.** It waits for the endpoint to come back.
+- **Confirmations didn't say what they would change.** They now name the endpoints and the change.
+- **Report tables cut rows off.** Rows carry on to the next page under their headings.
+- **Users could miss a restart prompt.** It stays until answered, even with the tray icon hidden.
+
+### Security
+
+This release includes security hardening. All installs before 1.40.1 should upgrade.
+
+### Worth knowing
+
+- **Upgrade policies are ranked.** Only the first that matches an endpoint applies; yours keep their creation order.
+- **New API keys default to least privilege and 90 days.** Set a role and expiry for anything broader.
+- **A bulk restart needs a list of endpoints.** "Select all matching", or a filter sent through the API, no longer restarts anything.
 
 <a id="v1.38.2"></a>
 
@@ -12,14 +52,11 @@ One-line install and upgrade, scopes by tag and site, Linux package deploy, and 
 
 ### Upgrading
 
-Back up first; migrations cannot be undone. Then, next to your `docker-compose.yml`:
-
 ```bash
-curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
-docker compose pull && docker compose up -d
+curl -fsSL https://get.posturermm.com | sudo sh
 ```
 
-No manual steps. From now on, `curl -fsSL https://get.posturermm.com | sudo sh` backs up and upgrades in one line.
+It backs up first, then upgrades. Offline, or upgrading by hand: follow the upgrade steps linked at the end of these notes. No manual steps.
 
 ### New
 

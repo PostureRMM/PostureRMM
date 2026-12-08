@@ -72,9 +72,21 @@ operator guide is [PRODUCTION.md](PRODUCTION.md).
   tab until a test sign-in works.
 
 In the panel, fill **Button label** (shown on the sign-in page), **Issuer URL**
-(its `/.well-known/openid-configuration` is read at sign-in), **Client ID** and
-**Client secret** (stored encrypted, never shown again), choose the
-auto-provision settings, tick **Enable single sign-on** and save.
+(its `/.well-known/openid-configuration` is read when you enable and at
+sign-in), **Client ID** and **Client secret** (stored encrypted, never shown
+again), choose the auto-provision settings, tick **Enable single sign-on** and
+save.
+
+Saving with **Enable single sign-on** ticked first reads the issuer's discovery
+document, from this server and from that issuer only, so a provider on your LAN
+works on an install with no internet. If the issuer does not answer, the dialog
+says why and saves nothing: a mistyped realm (`404`), an address nothing listens
+on, or a provider that is down for a moment. Untick **Enable** to save the
+settings anyway, then enable once the provider answers. After that, the
+**Sign-in methods** row reads **On, last sign-in failed**, with a sentence that
+says what went wrong and what to check (the time is on hover), whenever the
+latest single sign-on attempt failed and none has worked since. The audit log
+keeps the exact class.
 
 ## Map groups to roles
 
@@ -267,7 +279,9 @@ How it behaves:
   account's object GUID, so a rename in the directory does not orphan it.
 - Failures read "Invalid username or password." in the browser whatever the
   cause; the reason (`ldap_tls_failed`, `ldap_user_not_found`, ...) is in the
-  audit log and the server log.
+  audit log and the server log. The **Directory sign-in** row on the Sign-in
+  page also reads **On, last sign-in failed**, with the fix to try, until a
+  directory sign-in works.
 - Only one organization can have directory sign-in enabled at a time.
 - Kerberos single sign-on (no password prompt on a domain-joined PC) is not
   supported.
