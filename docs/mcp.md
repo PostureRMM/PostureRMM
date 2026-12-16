@@ -21,7 +21,7 @@ The endpoint accepts an API key and nothing else. A sign-in session does not wor
 on it.
 
 1. Sign in as the person the AI client should act as.
-2. Open **My account**, find the **API access** card and choose **Create API key**.
+2. Open **API keys** (Settings, under **You**) and choose **Create API key**.
 3. Leave **Role** on **Auditor**, where a new key starts. An Auditor key reads the whole Organization and
    can never write, so it is the right key for an AI client that only looks. A
    key never exceeds its owner's role, and it is limited to its owner's groups,
@@ -64,9 +64,9 @@ about to trust:
   http://localhost:3000/api/v1/tls/fingerprint`. That route answers with no sign-in;
   it is the installer's own source.
 
-A SuperAdmin can also read it in the console, under **Settings → License & this
-install → Certificate trust**, which has a **Download CA certificate** button
-for the file.
+A SuperAdmin can also read it in the console, under **Settings → Deployment →
+License & this install**, in its Certificate trust part, which has a **Download CA
+certificate** button for the file.
 
 Node-based clients, which includes Claude Code, read extra authorities from
 `NODE_EXTRA_CA_CERTS`:
@@ -137,8 +137,8 @@ and the tool says it is not yet measured.
 
 ## Letting an AI client make changes
 
-Make a second key for this, so the look-only key stays look-only. In **My account →
-API access → Create API key**, tick **Allow AI writes**. The key can then
+Make a second key for this, so the look-only key stays look-only. In **Settings → API keys →
+Create API key**, tick **Allow AI writes**. The key can then
 do what the tools below do, **within its role and groups**: the same checks the
 console and the API apply. Give it the lowest role that can do the job, which
 must be Operator, Admin or SuperAdmin: an Auditor or Helpdesk key cannot change
@@ -174,7 +174,7 @@ stops them, and nothing the server could ask the model to confirm would.
 | Tool | What happens to real machines |
 |---|---|
 | `scan_endpoint` | Re-matches what one endpoint last reported against known vulnerabilities: applications by CPE, a Windows endpoint's missing updates, a Linux endpoint's packages against its distribution's advisories. Does not ask the agent to collect again, and changes nothing on the machine |
-| `request_vulnerability_scan` | Asks one endpoint's agent to collect fresh data and re-check it: queues an inventory collection and, on a Windows endpoint, a Windows Update scan, as the device page's Vulnerability scan action does. Findings update when the agent reports, not when the call returns; the answer lists the queued `task_ids` and any `skipped` part with its reason. Unlike `scan_endpoint`, it makes the agent do work |
+| `request_vulnerability_scan` | Asks one endpoint's agent to collect fresh data and re-check it: queues an inventory collection and, on a Windows endpoint, a Windows Update scan, as the device page's Scan for vulnerabilities action does. Findings update when the agent reports, not when the call returns; the answer lists the queued `task_ids` and any `skipped` part with its reason. Unlike `scan_endpoint`, it makes the agent do work |
 | `remediate_endpoint_safe` | Without `confirm`, counts the safe fixes. With it, queues them as a Change that edits the endpoint's configuration |
 | `run_posture_action` | Runs a recommended action's automatic fix on every endpoint it is open on |
 | `remediate_posture_action` | Applies a compliance or hardening fix on every endpoint it is failing on, or on those listed. A dangerous fix is never run: it waits for you in the console |
@@ -192,7 +192,7 @@ endpoint, uninstalling an endpoint's agent, writing or approving a script, manag
 users, Organizations or API keys, and publishing custom apps or changing the silent
 arguments an installer runs with (scripts and installers are code that runs on
 endpoints). Security settings (single sign-on, LDAP, SCIM, the
-tamper password, licence activation) stay in the console.
+tamper password, license activation) stay in the console.
 
 ## Limits and records
 

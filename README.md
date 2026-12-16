@@ -36,22 +36,49 @@ PostureRMM is closed source, free up to 50 endpoints. This repository holds the 
 On a Linux host with nothing else to prepare:
 
 ```bash
-mkdir posturermm && cd posturermm
-curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
-curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/preflight.sh
-chmod +x preflight.sh && sudo ./preflight.sh
+curl -fsSL https://get.posturermm.com | sudo sh
 ```
 
 No values to choose, no certificates, no DNS. Open the address it prints, sign in, and enroll your first endpoint. First login, requirements and air-gapped installs are in **[docs/quickstart.md](docs/quickstart.md)**.
+
+<details>
+<summary><b>Prefer to read the script first?</b></summary>
+
+<br/>
+
+Download `get.sh` from the [latest release](https://github.com/PostureRMM/PostureRMM/releases/latest), read it and run it with `sudo sh get.sh`. Or do the same by hand:
+
+```bash
+mkdir posturermm && cd posturermm
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/preflight.sh
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/backup.sh
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/restore.sh
+chmod +x preflight.sh backup.sh restore.sh && sudo ./preflight.sh
+```
+
+</details>
 
 <details>
 <summary><b>On Windows Server</b></summary>
 
 <br/>
 
-Download **[PostureRMM-Server-Setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/PostureRMM-Server-Setup.exe)** onto Windows Server 2022 or 2025 and run it as an administrator. Click Next until it finishes: it installs the database, the server and the Bastion as Windows services and shows the address and first password. Details are in **[docs/quickstart.md](docs/quickstart.md#install-on-windows-server)**.
+Download **[posturermm-server-setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/posturermm-server-setup.exe)** onto Windows Server 2022 or 2025 and run it as an administrator. Click Next until it finishes: it installs the database, the server and the Bastion as Windows services and shows the address and first password. Details are in **[docs/quickstart.md](docs/quickstart.md#install-on-windows-server)**.
 
 </details>
+
+## Upgrade
+
+On the server that runs PostureRMM, from any folder:
+
+```bash
+curl -fsSL https://get.posturermm.com | sudo sh
+```
+
+It finds your install, backs up the database, upgrades in place and waits until PostureRMM is ready. Database migrations can't be undone, so the backup is your way back.
+
+On Docker Desktop for Windows, on a server with no internet, or to do it by hand, follow **[docs/quickstart.md](docs/quickstart.md#upgrade)**. Then upgrade the agents from the **Endpoints** page: press **Upgrade all**. What changed in every release you're skipping: the [release notes](docs/release-notes.md).
 
 <details>
 <summary><b>Features and the Posture Score</b></summary>
@@ -66,7 +93,7 @@ Three pillars, equally weighted, rolled into one Posture Score that drills down 
 | **Patching** | CVE exposure, patch latency, and operating system and application end of life |
 | **Performance** | Disk health and fill, SSD wear, thermal throttling, battery health, reboot age, time sync and services |
 
-What isn't measured yet lowers the maximum instead of counting as a failure, so a score is never a guess. A new fleet reads "not yet established", not zero.
+What isn't measured yet lowers the maximum instead of counting as a failure, so a score is never a guess. A new fleet reads "Not measured", not zero.
 
 The **[feature matrix](docs/feature-matrix.md)** lists what each release does, on Windows and on Linux.
 
@@ -171,28 +198,11 @@ Remote management tools are among the most abused software there is (see [LOLRMM
 |---|---|---|
 | **CPU** | 2 vCPU | 1 vCPU |
 | **RAM** | 4 GB on Linux; 8 GB on a Windows PC (Docker Desktop gives containers half of it) | 1 GB |
-| **Disk** | 10 GB to install; plan 40 GB if you will deploy software and patches | 10 GB; its package cache is capped at 50 GB and holds only what you ask for |
-| **OS** | Linux x86-64, or Windows 10 or 11 with Docker Desktop to try it | The same, or any Linux host that runs containers |
+| **Disk** | 100 GB recommended; 10 GB is the least the installer accepts. The updates and installers it downloads are kept beside the database | 10 GB; it holds each file it fetches for about an hour |
+| **OS** | Linux x86-64 with Docker or Podman; Windows Server 2022 or 2025 with the native installer; Windows 10 or 11 with Docker Desktop to try it | The same, or any Linux host that runs containers |
 | **Runtime** | Docker Engine 20.10+ with Compose v2, or Podman 5+ as root | The same |
 
 By default the Bastion runs beside the server, so one machine covers both. `preflight.sh` installs a container runtime for you on Debian, Ubuntu, RHEL, Rocky and AlmaLinux. These figures leave generous headroom: a nine-endpoint demo fleet ran the backend in about 230 MB of RAM at peak.
-
-</details>
-
-<details>
-<summary><b>Upgrading</b></summary>
-
-<br/>
-
-**Back up first** ([how](docs/PRODUCTION.md#backup--restore)): database migrations can't be undone. Then, in the folder holding your `docker-compose.yml` (in PowerShell use `curl.exe -LO`; on Linux put `sudo` before `docker`):
-
-```bash
-curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
-docker compose pull
-docker compose up -d
-```
-
-Agents upgrade themselves once the server has the new agent, wherever an upgrade policy covers them. What changed in every release you're skipping: the [release notes](docs/release-notes.md).
 
 </details>
 

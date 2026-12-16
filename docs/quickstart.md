@@ -11,6 +11,11 @@ A Linux host (Windows Server: [see below](#install-on-windows-server)) with at l
 Compose v2, or Podman 5+ as root. **Nothing to edit** — no values to choose, no certificates to
 obtain, no DNS.
 
+**Plan for 100 GB of disk.** 10 GB is the least the installer accepts, but the server keeps the update
+files and installers it downloads on the same disk as its database. Under 100 GB the install warns
+you and goes on; on an LVM host with unallocated space it also prints the one command that grows the
+disk.
+
 A host with no container runtime needs nothing done by hand: run the install below from a terminal
 and it offers to install one. On RHEL, Rocky and AlmaLinux that is Podman
 from the OS's own repositories; on Debian and Ubuntu it is Docker, through Docker's installer, which
@@ -63,10 +68,10 @@ chmod +x preflight.sh backup.sh restore.sh && sudo ./preflight.sh
 
 ## Install on Windows Server
 
-On **Windows Server 2022 or 2025** with Desktop Experience, 4 GB of RAM and 10 GB free. No Docker,
+On **Windows Server 2022 or 2025** with Desktop Experience, 4 GB of RAM and 10 GB free (100 GB recommended). No Docker,
 no PowerShell and nothing to download beyond the installer:
 
-1. Download [PostureRMM-Server-Setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/PostureRMM-Server-Setup.exe)
+1. Download [posturermm-server-setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/posturermm-server-setup.exe)
    and run it as an administrator. It is not code-signed yet, so Windows may say "Windows protected your
    PC": choose **More info**, then **Run anyway**.
 2. Choose **Standard** to run the database, server and Bastion on this machine, or **Advanced** to
@@ -75,8 +80,9 @@ no PowerShell and nothing to download beyond the installer:
    holds (IIS often holds 80) before it changes anything. Give a **server name** if you have a DNS
    name for this machine (such as `rmm.example.local`): agents keep the name they were installed with,
    and the server's certificate is issued for it. Left blank, it uses this machine's IP address.
-4. The last page shows the address and the one-time password for `admin@localhost`, and opens the
-   browser. Sign in as below. Missed it? In an administrator Command Prompt:
+4. The last page shows the address, the one-time password for `admin@localhost` and the SHA-256
+   fingerprint of the server's certificate authority, and opens the browser. Sign in as below. Setup also
+   adds a **PostureRMM console** shortcut to the Start menu. Missed the password? In an administrator Command Prompt:
    `type C:\ProgramData\PostureRMM\Server\backend\data\bootstrap-admin-password`
 
 It runs as three Windows services: `PostureRMM-PostgreSQL`, `PostureRMM-Server` and `PostureRMM-Bastion`.
@@ -84,33 +90,38 @@ They start with Windows, and the installer opens the firewall for its two ports 
 private PostgreSQL 17 on `127.0.0.1:55432`, so a PostgreSQL you already run keeps port 5432. Settings,
 data and logs are under `C:\ProgramData\PostureRMM\Server`.
 
-**Upgrade** by running the newer `PostureRMM-Server-Setup.exe`. Before it replaces any file it backs the
+**Upgrade** by running the newer `posturermm-server-setup.exe`. Before it replaces any file it backs the
 database up to `C:\ProgramData\PostureRMM\Server\backups`, and the last page names the backup file. If the
 backup fails, setup stops, replaces no file and starts the old services again. A database of your own is not
-backed up by setup. **Uninstall** from Windows Settings → Apps →
-Installed apps: it asks whether to delete the data, and keeps it unless you say yes.
+backed up by setup. **Uninstall** "PostureRMM Server" from Windows Settings → Apps →
+Installed apps: it asks whether to delete the database, certificates and settings, and keeps them unless
+you say yes. Deleting cannot be undone, and enrolled agents will not reconnect to a reinstall.
 
 ## First login
 
-First boot writes the generated `admin@localhost` password to a 0600 file and logs that path
-rather than the value. Run from a terminal, `preflight.sh` waits for the backend and prints the
+First boot writes the generated `admin@localhost` password to a 0600 file and never logs it;
+`docker compose logs backend` shows the address to sign in at and the command below. Run from a terminal, `preflight.sh` waits for the backend and prints the
 password with the URL, so you can log in at `https://<host>/` straight away. Only a terminal is shown
 the value: run from CI or a config-management tool, whose output is logged, it prints this command
-instead, which works at any time:
+instead, which works at any time and from any folder (an install made with `--dir` has its own
+folder in place of `/opt/posturermm`):
 
 ```bash
-docker compose exec backend cat /app/data/bootstrap-admin-password
+sudo docker compose -f /opt/posturermm/docker-compose.yml exec backend cat /app/data/bootstrap-admin-password
 ```
 
 Until you change that password, the sign-in page says **First sign-in on this server** and shows the
 same command beside a copy button, so you do not need to come back here for it. The line goes away
 once the password has changed.
 
-Your browser will warn that the certificate is not trusted: the server made its own on first start, and
-`preflight.sh` prints its fingerprint for you to check. To use your own certificate instead, see
-[PRODUCTION.md](PRODUCTION.md#tls-and-agent-trust).
+Your browser will show the usual certificate notice for a server on your own network. Continue past it:
+the server made its own certificate on first start, and `preflight.sh` (on Windows, the setup's last page)
+prints its fingerprint if you want to check it. Once you are signed in it is under **Settings → Deployment →
+License & this install**. To use your own certificate instead, see [PRODUCTION.md](PRODUCTION.md#tls-and-agent-trust).
 
-You will then choose your own password (12 characters or more) and set up an authenticator app, so have
+You will then choose your own password (12 characters or more). The same page asks for your
+organization's name, which starts as the server's own name; edit it as you like, or empty it to keep "Default". You can rename it
+later under **Settings → Organizations**. Then set up an authenticator app, so have
 your phone or password manager ready. Enter the code it shows and the page then lists your backup codes,
 once: save them before you continue. The three steps (**Sign in**, **Secure your account**,
 **First endpoint**) are drawn above the card, and once you continue you land on **Add endpoints** rather
@@ -176,7 +187,8 @@ Same stack, with `docker load` in front of the pull. `install.sh` loads the bund
 the agent installer in place, says which versions it put there, and then runs `preflight.sh`, the same
 script the online quickstart runs, which checks the host, generates the database password and starts
 the stack. The agent installer travels inside the bundle, so first enrollment works with no internet at
-any point.
+any point. To upgrade it later, run the newer bundle's `install.sh` the same way: see
+[Offline bundle](#offline-bundle) under Upgrade.
 
 ## Upgrade
 
@@ -215,6 +227,35 @@ only when the backend stops, writes nothing to its log for 15 minutes, or 2 hour
 message then names the backup folder and the way back, `sudo ./restore.sh <folder>` run in the install
 folder ([how](PRODUCTION.md#restore-on-the-same-host)); there is no reason to restore while it is still working.
 
+Once it is done, the first console page a super administrator opens shows **Upgrade complete**: the version
+now running, the one before it when known, and what is new in this release. It appears once for each
+super administrator and each upgrade; **Continue** or Escape closes it.
+
+### Offline bundle
+
+On a server with no route out, take `posturermm-offline-vX.Y.Z.tar.gz` of the newer release across your
+air gap, extract it to a new folder and run its `install.sh` there:
+
+```bash
+tar xzf posturermm-offline-vX.Y.Z.tar.gz
+cd posturermm-offline-vX.Y.Z
+sudo ./install.sh
+```
+
+It makes the same upgrade as the online command, with the images loaded from the bundle and nothing
+downloaded. It finds the install from the running stack, so the folder you run it in does not
+matter, and it never starts a second stack beside the first: the install keeps its folder, Compose
+project and database volume. It stops before changing anything when the bundle is older than what is
+installed (migrations cannot be undone) and when the [backup](PRODUCTION.md#backup--restore) it takes
+first fails. Then it loads the images, puts the new agent installers in place, starts the new version,
+waits until it is ready and prints the version before and after and the backup folder. If the new
+version does not come up it names the backup and the way back, `sudo ./restore.sh <folder>` run in the
+install folder ([how](PRODUCTION.md#restore-on-the-same-host)), which pulls nothing either.
+
+`--dir <folder>` names the install when it cannot be found from the running stack (after
+`docker compose down`, say), and `--no-backup` skips the backup. Images older than the version it
+replaced are removed afterwards; that one stays, because the restore goes back to it.
+
 ### Prefer to read the script first?
 
 Back up first with `sudo ./backup.sh`, which every release ships beside `preflight.sh` (and `restore.sh`, the way back)
@@ -229,9 +270,10 @@ docker compose up -d
 
 The new `docker-compose.yml` carries its release's version, so there is nothing to edit.
 
-Agents upgrade themselves once the server has the new agent, wherever an upgrade policy
-(Endpoints → Enrollment → Upgrade policies) covers them: inside each machine's maintenance window, or
-at once on a machine with none. Upgrade policies are a ranked list and the first enabled one that
+Then upgrade the agents: **Endpoints** says how many are behind, with **Upgrade all** beside it, or
+tick some and choose **Upgrade agent**. To have it happen by itself, add an upgrade policy (Endpoints →
+Enrollment → Upgrade policies): it upgrades the agents it covers inside each machine's maintenance
+window, or at once on a machine with none. Upgrade policies are a ranked list and the first enabled one that
 covers a machine is the only one that acts on it. Put a policy for the machines you want held back
 (or tried first) above the whole-fleet **Default**, which is always last, and use Move up and Move
 down to order the rest. Each row shows how many machines it reaches and how many it governs; the

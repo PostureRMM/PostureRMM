@@ -31,7 +31,7 @@ new release, follow [Upgrade](quickstart.md#upgrade).
 browsers keep warning until you import the generated CA into the browser or operating-system trust
 store.
 
-**`POSTGRES_PASSWORD` is write-once.** The database volume is initialised with whatever value is
+**`POSTGRES_PASSWORD` is write-once.** The database volume is initialized with whatever value is
 present at the first start and PostgreSQL keeps it thereafter, so changing it later makes PostgreSQL
 reject the server and the stack stays down on an authentication failure. `preflight.sh` generates it
 once and never rewrites it. Set it by hand only for an externally-managed credential, and only
@@ -52,10 +52,13 @@ and `DATABASE_URL` (owning nothing), with the `pgcrypto` extension available.
 | `POSTURERMM_HTTP_PORT` | `80` | Host port for the HTTP redirect and the plaintext agent bootstrap. |
 | `POSTURERMM_HTTPS_BIND` | every address | Host address HTTPS is published on. Set `127.0.0.1` when a reverse proxy on this host already owns the public port. |
 | `POSTURERMM_TLS__ENABLED` | `true` | Whether the server terminates TLS itself. Set `false` only when your own TLS terminator fronts it, in which case the server serves plain HTTP on port 3000 instead. |
-| `POSTURERMM_SERVER__PUBLIC_URL` | `https://<POSTURERMM_DOMAIN>:<POSTURERMM_HTTPS_PORT>` | Full URL written into agent install commands, enrollment links, user invitation links and the SSO redirect URI, and the host the generated certificate is issued for. Set it only when the URL clients use differs from the one above — behind a tunnel, a reverse proxy, or split DNS. |
-| `POSTURERMM_SERVER__CORS_ORIGINS` | empty, meaning same-origin | Browser origins allowed to call this server cross-origin, comma-separated. Empty allows only the origin of `POSTURERMM_SERVER__PUBLIC_URL`, which is all the admin UI needs. Set it only when a browser app you host elsewhere must call this server. A single `*` allows every origin, warns on every boot, and cannot carry session cookies — the CORS spec forbids credentials with a wildcard — so it enables a bearer-token caller to read and nothing else. A browser's cross-origin write or WebSocket upgrade is refused with 403 unless its origin is listed here explicitly; `*` trusts none. |
-| `POSTURERMM_SERVER__AGENT_TRUST_MODE` | derived from the certificate | How agents decide to trust this server's certificate: `system_roots` (the endpoint's own trust store), `pin` (the certificate authority fingerprint carried in the install command) or `tofu` (the certificate authority the agent meets on first contact). Unset, it follows the certificate: `pin` for the one the server generated, `system_roots` for one you brought. Set `system_roots` when a reverse proxy or tunnel in front of the server presents a certificate the server did not generate. An unknown value is ignored with a warning in the server log. |
-| `POSTURERMM_TLS__CA_KEY_PATH` | `/app/tls/ca.key` | Where the internal CA private key lives. It must be an **absolute** path inside the `posturermm-tls` volume; the compose file sets it. Unset, it falls back to a relative default resolved against the container's working directory, which puts the key outside the volume holding the rest of the TLS material and loses it on the next container recreation. |
+| `POSTURERMM_SERVER__PUBLIC_URL` | `https://<POSTURERMM_DOMAIN>:<POSTURERMM_HTTPS_PORT>` | URL written into agent install commands, enrollment links, invitation links and the SSO redirect URI; the generated certificate is issued for its host. Set it only when the URL clients use differs from the default, as behind a tunnel, reverse proxy or split DNS. |
+| `POSTURERMM_SERVER__CORS_ORIGINS` | empty, meaning same-origin | Comma-separated browser origins allowed to call this server. Empty allows only your own origin, which the admin UI needs; set it only for a browser app hosted elsewhere. `*` allows every origin but cannot carry session cookies, so it suits bearer-token callers only. |
+| `POSTURERMM_SERVER__AGENT_TRUST_MODE` | derived from the certificate | How agents trust this server's certificate: `system_roots` (the endpoint's trust store), `pin` (the CA fingerprint in the install command) or `tofu` (the CA met on first contact). Unset, it is `pin` for the generated certificate, else `system_roots`. Set `system_roots` behind a proxy or tunnel. |
+| `POSTURERMM_TLS__CA_KEY_PATH` | `/app/tls/ca.key` | Where the internal CA private key lives. Keep it as shipped: it must be an **absolute** path inside the `posturermm-tls` volume, or the key lands outside it and is lost when the container is recreated. |
+
+**CORS origins.** A browser's cross-origin write or WebSocket upgrade is refused with 403 unless its
+origin is listed explicitly; `*` does not count.
 
 **Bringing your own certificate.** Obtain it however you like — acme.sh, certbot, a commercial CA —
 and put `server.crt` and `server.key` into the `posturermm-tls` volume, with no `.auto-generated`
@@ -98,11 +101,22 @@ one.
 | `POSTURERMM_BASTION__URL` | `http://bastion:8300` | URL the server uses to reach the Bastion — by default the bastion container in the same compose file, so a single-host install sets nothing. Set it only when the Bastion runs on a separate host, e.g. `https://bastion.dmz.example:8443`. |
 | `POSTURERMM_BASTION__SECRET` | generated once and passed between the two containers through a shared volume | Shared secret the server and the Bastion authenticate with. At least 32 characters, the same on both sides; the Bastion refuses to start on a shorter one. `openssl rand -hex 32` makes a good one. |
 | `POSTURERMM_FEED__API_URL` | `https://feed.posturermm.com` | Where the Bastion fetches content from. Set it only to point at a mirror of your own. |
-| `POSTURERMM_FEED__DEPLOYMENT_ID` | empty | Installation ID of this deployment, sent with the Bastion's own feed requests. On a single-host install leave it unset. **A Bastion on its own host cannot read the server's Installation ID, so there it is required**, and `docker-compose.bastion.yml` will not start without it: copy the Installation ID from Settings → Deployment → License & this install in the server's console. The server's own Installation ID is always minted by the server on first boot and cannot be set (see below). |
+| `POSTURERMM_FEED__DEPLOYMENT_ID` | empty | Installation ID sent with the Bastion's own feed requests; leave it unset on a single-host install. **A Bastion on its own host cannot read the server's ID, so it is required there**: copy it from Settings → Deployment → License & this install. |
 | `POSTURERMM_FEED__TIER` | `community` | Feed channel. Leave it at `community`, the only channel the feed publishes. |
 | `POSTURERMM_FEED__SYNC_INTERVAL_HOURS` | `1` | How often the Bastion checks for new content, in hours. |
-| `POSTURERMM_BASTION__STREAM_PACING_MS` | `2000` | Pause between per-stream feed imports on a pull tick. A first sync is a full backfill and running the streams back to back outpaces PostgreSQL checkpointing on a memory-constrained host. The default costs a worst-case backfill about 76 seconds and the steady state nothing, since unchanged streams are skipped by content hash before the pause. `0` disables pacing. |
-| `POSTURERMM_BASTION__COMMIT_PACING_MS` | `500` | Pause between the bounded commits *within* one stream. A first tick moves roughly a million rows in 5,000-row commits, which produces dirty pages faster than a 4 GiB host writes them back — enough to stall one outright with no error. The pause sits between commits, so a stream small enough to commit once, which is every steady-state delta, never reaches it: about 95 seconds on the first sync and nothing later. `0` disables pacing. |
+| `POSTURERMM_BASTION__STREAM_PACING_MS` | `2000` | Pause between per-stream feed imports on a pull tick. Raise it if a small host struggles during the first sync; `0` disables pacing. |
+| `POSTURERMM_BASTION__COMMIT_PACING_MS` | `500` | Pause between the bounded commits within one stream. Raise it if a small host stalls during the first sync; `0` disables pacing. |
+
+**Feed pacing.** A first sync imports a full backfill, which can stall PostgreSQL on a host with
+little memory. The defaults add about 76 and 95 seconds to that first sync and nothing to later ones.
+
+### Disk space for downloads
+
+The server keeps the files it downloads (update files, installers, Linux packages) on its own disk.
+A download never takes the last of the space: a tenth of the disk, never under 5 GB or over
+20 GB, stays free, and that reserve is not a setting. Under it, the server frees files nothing needs first and
+otherwise holds the download until there is room; see
+[Adding disk space](PRODUCTION.md#adding-disk-space). Nothing here needs setting.
 
 ### Running the Bastion on its own host
 
@@ -118,7 +132,7 @@ Two values are required there, and the compose file refuses to start without eit
 - **`POSTURERMM_FEED__DEPLOYMENT_ID` must be set.** The feed rejects unidentified requests, and a
   Bastion running alone has no server to take an Installation ID from. Copy the Installation ID
   from Settings → Deployment → License & this install in the server's console and put it here. It
-  covers the Bastion's own requests only; licence requests carry the server's Installation ID, which
+  covers the Bastion's own requests only; license requests carry the server's Installation ID, which
   the Bastion passes on unchanged.
 
 ### The server's installation ID
@@ -136,13 +150,17 @@ still carries either starts normally, ignores it, and logs a warning naming it. 
 |---|---|---|
 | `JWT_SECRET` | generated on the first start, kept in the `posturermm-data` volume | Signing key for login sessions. At least 32 characters. Set it only to rotate the key or to supply one from your own key management. |
 | `POSTURERMM_AUTH__TOTP_SECRET` | generated on the first start, kept in the `posturermm-data` volume | Encrypts stored TOTP secrets and agents' trust re-anchor keys, and peppers MFA backup-code hashes. Deliberately independent of `JWT_SECRET`, so rotating the session key does not brick stored 2FA enrollments. Set it only to rotate or to supply your own. |
-| `POSTURERMM_AUTH__REMOTE_SESSION_REAUTH_INTERVAL_SECS` | `20` | How often an **already-open** remote session — terminal, RDP, screen share, file transfer, live script output — re-checks that the operator driving it is still authorized. Deactivating a user also tears their live sessions down immediately, so this is the worst-case window for a session that raced that sweep, and the mechanism behind revocations with no push door: deletion, demotion, organization deactivation. Costs one indexed lookup per live socket per tick. |
-| `POSTURERMM_AUTH__REMOTE_SESSION_MAX_SECS` | `43200` (12 hours) | The longest an **already-open** remote session — terminal, RDP, screen share, file transfer — may stay open, however busy it is. Measured from the session's recorded start, and checked on the same tick as the setting above, so a session can overshoot by up to that interval. At the limit the session closes with "Session reached its maximum length", its record's close reason is `max_length_reached`, and the operator opens a new session to carry on. Credential revocation and the idle timeout apply as before. `0` turns the cap off. |
-| `POSTURERMM_CREDENTIAL_KEY` | unset | Stored credentials (the ones saved for network scans and remote access) work out of the box: they are encrypted under a key derived from `totp-secret` in the `posturermm-data` volume. Set this only if an earlier release had you set it: when present it is still used, and the log says so. Exactly 64 hexadecimal characters. |
+| `POSTURERMM_AUTH__REMOTE_SESSION_REAUTH_INTERVAL_SECS` | `20` | How often an **already-open** remote session (terminal, RDP, screen share, file transfer, live script output) re-checks that its operator is still authorized. Lower it to shorten the window in which a revoked operator's open session survives. |
+| `POSTURERMM_AUTH__REMOTE_SESSION_MAX_SECS` | `43200` (12 hours) | The longest an **already-open** remote session may stay open, however busy it is; at the limit it closes and the operator opens a new one. Credential revocation and the idle timeout apply as before. `0` turns the cap off. |
+| `POSTURERMM_CREDENTIAL_KEY` | unset | Stored credentials work without it, encrypted under a key derived from `totp-secret` in the `posturermm-data` volume. Set it only if an earlier release had you set it; it is then still used and the log says so. Exactly 64 hexadecimal characters. |
 | `LOG_LEVEL` | `info` | Server log level: `trace`, `debug`, `info`, `warn` or `error`. |
 | `POSTURERMM_LOGGING__ACCESS_LOG_MAX_MB` | `500` | Size cap of the on-disk access log in `posturermm-data` (`/app/data/logs/access.YYYY-MM-DD.jsonl`, one file per UTC day). The oldest day goes first. `0` turns the file off; the lines still go to the container log. Written at `LOG_LEVEL` `info` or lower. |
 | `POSTURERMM_LOGGING__ACCESS_LOG_RETENTION_DAYS` | `90` | Days of access log kept. Whichever of this and the size cap is reached first applies. The lines hold client IPs and user emails, so lower it if you need them gone sooner. `0` turns the file off. |
 | `RUST_LOG` | `info` | Bastion log level. Takes a level, or per-module directives such as `info,posturermm_bastion=debug`. |
+
+**Remote session checks.** Deactivating a user closes their sessions at once; the re-check interval
+bounds the delay for deleting or demoting one. The maximum length is checked on the same tick, so a
+session can overshoot it by up to that interval.
 
 Do not add or change `POSTURERMM_CREDENTIAL_KEY` once credentials are stored: values are sealed
 under whichever key was in use, and nothing re-seals them, so they become unreadable. A malformed

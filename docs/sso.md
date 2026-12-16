@@ -74,8 +74,8 @@ operator guide is [PRODUCTION.md](PRODUCTION.md).
 In the panel, fill **Button label** (shown on the sign-in page), **Issuer URL**
 (its `/.well-known/openid-configuration` is read when you enable and at
 sign-in), **Client ID** and **Client secret** (stored encrypted, never shown
-again), choose the auto-provision settings, tick **Enable single sign-on** and
-save.
+again), choose the auto-provision settings under **New users**, tick **Enable
+single sign-on** (the first box in the dialog) and save.
 
 Saving with **Enable single sign-on** ticked first reads the issuer's discovery
 document, from this server and from that issuer only, so a provider on your LAN
@@ -210,9 +210,9 @@ PostureRMM, which never calls out.
 
 1. In **Settings → Sign-in** (`/settings/sign-in`, SuperAdmin) open
    **User provisioning**, choose **Generate token** and copy the token (it is
-   shown once; only a hash is stored). Then open **Edit**, tick **Enable user
-   provisioning** and save. **Rotate token** replaces it and the old one stops
-   working at once.
+   shown once; only a hash is stored). Then open **Edit**,
+   tick **Enable user provisioning** (greyed out until a token exists) and save.
+   **Rotate token** replaces it and the old one stops working at once.
 2. At the provider, use the **SCIM base URL** shown in that editor
    (`<public URL>/scim/v2`) as the tenant URL and the token as the secret
    (bearer). In Entra ID this is an enterprise application's Provisioning →
@@ -224,7 +224,10 @@ PostureRMM, which never calls out.
    `externalId` (Entra's object id, which is what its tokens carry). The first
    matching row sets the role and every matching row adds its permissions, as at
    sign-in, but at once and on every membership change. A person in no mapped
-   group gets the auto-provision role, or read-only if SSO is not set up.
+   group gets the auto-provision role, or read-only if SSO is not set up. The
+   **User provisioning** editor says which of these applies: how many groups
+   the mapping holds, the role a person starts with when it holds none, and
+   whether **Single sign-on** is Off, with a link to its editor.
 
 What it does and does not do:
 
@@ -272,7 +275,7 @@ How it behaves:
 
 - Users type their `sAMAccountName`, `DOMAIN\name` or UPN.
 - **Two-factor authentication still applies.** A directory sign-in is a password
-  sign-in, so a user without an authenticator enrols one first.
+  sign-in, so a user without an authenticator enrolls one first.
 - A directory user is matched to an existing PostureRMM user by **mail address**
   inside the organization, or created if you tick **Create a PostureRMM user on
   first sign-in** (which needs allowed email domains). The link then follows the

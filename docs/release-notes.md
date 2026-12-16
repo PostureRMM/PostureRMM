@@ -1,8 +1,74 @@
 # PostureRMM release notes
 
-What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](../README.md#upgrade).
+What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.41.1"></a>
+
+## Version 1.41.1
+
+Windows machines that are behind on updates now show the vulnerabilities they really have, you can make custom roles and undo one fix at a time, and dialogs say who they reach before you confirm.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+Agents stay on their version until you upgrade them: Endpoints says how many are behind, with Upgrade all beside it. The agent fixes below take effect once a device runs this version. Two fixes need new content from the feed, so on an offline install they arrive with your next Bastion connection.
+
+### New
+
+- **Custom roles.** A Super Admin can make a named role from a list of permissions on the Roles tab of Settings › Users, then edit, duplicate or delete it. Pick it when you create or edit a user.
+- **Windows vulnerabilities by build.** A Windows machine now lists every vulnerability its build is exposed to, even when no scan named a missing update. A machine that was years behind used to show only a few. Look in Patching › Vulnerabilities, the Risk register and the device's Vulnerabilities tab.
+- **Not affected.** Mark a vulnerability as not applying to one, several or every endpoint, with the reason you give. It leaves the counts and scores and stays closed through scans and app updates until you put it back. Both acts are in the audit log.
+- **Changes you can undo one fix at a time.** On a Change with several fixes, each fix has its own Revert. Each endpoint row opens to what happened there and what to do next. Needs attention lists one problem per endpoint and subject, however many times it was tried. A fix with nothing to act on reads Not applicable, never Failed.
+- **Upgrade agents from the Endpoints list.** Tick endpoints, or select all matching, and choose Upgrade agent. After a server upgrade, the first page a Super Admin opens shows what is new.
+- **Dialogs say who they reach.** Bulk actions on Endpoints list the endpoints they touch, signed-in ones first. Policy dialogs and Run script show how many endpoints they reach, and Save waits while no endpoint is reached.
+- **Browse, download and upload files on a device.** The Files row on a device's Remote tab lists folders, downloads from the agent's downloads folder and uploads into its uploads folder.
+- **Live lists say how old they are.** Endpoints, a running Change and the page that waits for a new device say when the list was last read, and whether it is live, paused or stopped. A stopped one has a Retry button.
+- **Long forms open in two columns.** On a wide screen, maintenance windows, monitors, alert rules, blocklists and catalog apps show far more at once, most of them without scrolling.
+- **Built-in scripts for Linux.** The script library now carries six Linux scripts, such as Check Disk Space and Clear Package Cache, and every new Organization starts with all built-in scripts.
+
+### Fixed
+
+- **Removing the Windows agent could delete a server or proxy installed beside it.** It now removes only its own files. On a machine still running an older agent, use Uninstall agent in the console, not Apps & features.
+- **Windows vulnerability counts were wrong in both directions.** A hotpatched machine counted vulnerabilities it did not have. A vulnerability in a role that is not installed, such as IIS or DNS Server, counted anyway. A failed or waiting update closed its vulnerabilities as patched. A vulnerability whose fix was installed, or on offer, read "No fix available". All of these now read correctly.
+- **"All Prevention fixes" in Deploy filed far too many tasks.** It counted every fixable check against every endpoint. It now files only the safe fixes that are failing on each endpoint, and the count on the button is what it files.
+- **A download could fill the server's disk.** Downloads now keep free space, free files nothing needs and otherwise wait until there is room.
+- **An alert rule's history vanished when you deleted the rule.** Alerts it fired stay in history under its name.
+- **A decommissioned endpoint kept raising offline alerts.** It is no longer an alert target and its open alerts are cleared.
+- **An Endpoint offline alert fired while the device still read Online.** The wait is at least 11 minutes now.
+- **The Restart Service built-in script always said the service name was missing.** It reads the parameter the agent sends.
+- **Fix and Restart on Performance said "Agent offline".** They are queued and reach the device at its next check-in.
+- **An agent refused once by the server stayed on polling until its service restarted.** It retries after a few minutes.
+- **A Windows .NET update could say "No offline copy" and never reach 100.** It installs the variant that matches the runtime on the endpoint.
+- **A queued per-user app install counted as done in the Patching score.** It counts once the new version is reported.
+- **Ubuntu and Debian fixes aged from the CVE record, not the advisory that shipped them.** A fix released this week no longer reads as a year old.
+- **A Linux update that replaces a subpackage failed as a whole.** It installs, and a Linux install reports a restart only if it caused one.
+- **The executive report showed 0 completed patch installs.** It counts Windows updates and Linux package installs too.
+- **An endpoint on a network with no default route lost its address.** The agent now reports the address that reaches the server.
+- **A Windows service the agent was not allowed to read counted as not installed.** It now reads as could not be read, with Windows' own reason.
+- **The bar for ticked endpoints could cover the list's column headings.** It stays one line at every width, and actions that do not fit are under More.
+- **Overlapping preference saves undid each other.** A deleted saved view came back and a theme could vanish. Each save keeps the others' fields.
+- **A Community install read "Last sync: Never" after every restart.** The last license pull is kept.
+- **A long tail of wording and layout fixes.** Pages, dialogs and the tray say the same thing in the same words, and error messages name the cause and the next step.
+
+### Security
+
+This release includes security hardening. All installs before 1.41.1 should upgrade.
+
+### Worth knowing
+
+- **A score can show Measuring instead of a number.** A pillar needs at least half of its scored rules measured before it gets a score. Until then it reads "Measuring · N of M rules", and a new install shows this at first.
+- **Scores and counts can move after the upgrade.** Windows machines that were behind on updates now show their vulnerabilities by build, which raises their open counts and can lower Patching scores. Vulnerabilities in roles that are not installed and on hotpatched builds no longer count, so those scores can rise. More than 20 Critical findings on one endpoint inside the alert window arrive as one alert.
+- **Release files have new names.** The Windows setup files are posturermm-server-setup.exe and posturermm-proxy-setup.exe; links with the old capital letters still download them. The Linux packages are posturermm-agent-VERSION-amd64.deb and posturermm-agent-VERSION-x86_64.rpm, and the software bill of materials is posturermm-sbom-VERSION.tar.gz. Repoint any script that fetches them by name.
+- **Exports have new file names and headings.** A list export is now named `page-organization-date`, such as `endpoints-contoso-2026-12-09.csv`, so the Endpoints, Prevention and Risk register exports are no longer fleet.csv, compliance-posture.csv and remediations.csv. A report download is named for its report and Organization. A CSV cut at the row limit says so in its name and has no "# Truncated" line. In the Software CSV, Vendor is now Publisher and CPE Confidence is now Vulnerability Match.
+- **The test alert and webhook text changed.** Send test now sends a sample Critical alert from "Sample rule" on "sample-endpoint", and its text starts with "Test · ". A receiver that opens tickets should ignore kind "test". The offline text now reads "HOST has not checked in for 30 minutes". The API returns a null rule id for an alert whose rule was deleted, plus the rule's name.
+- **Pages moved or were renamed.** API keys have their own page under Settings › API keys, no longer inside My account. The App store switch is under Settings › App store; a bookmark to its old place opens Posture scoring. The third Approvals view is Decommissioned, not Blocked. Install keys has a Revoked view. The Software hub is six tabs, with Extensions and Elevation each holding two views. Old addresses still open.
+- **Apply patch is now Install.** A finding's Install opens the same confirm as every other update, with the CVEs it closes and a Schedule choice.
+- **Installer output changed.** The agent install scripts for Windows and Linux start their messages with PostureRMM: and end with "Agent installed." or "The agent install failed.", no longer SUCCESS or FAILED. Update anything that reads that output. The log files keep their paths.
+- **Older agents report some things the old way.** A fix with nothing to act on shows Failed until the agent is upgraded.
+- **Upgrades remove PostureRMM's old images.** Once the new version answers, images older than the version it replaced are deleted. The previous one stays for a restore.
 
 <a id="v1.40.1"></a>
 
@@ -12,11 +78,7 @@ Compliance frameworks become full checklists, the server installs natively on Wi
 
 ### Upgrading
 
-```bash
-curl -fsSL https://get.posturermm.com | sudo sh
-```
-
-It backs up first, then upgrades. Offline, or upgrading by hand: follow the upgrade steps linked at the end of these notes. No manual steps.
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
 ### New
 
@@ -52,28 +114,24 @@ One-line install and upgrade, scopes by tag and site, Linux package deploy, and 
 
 ### Upgrading
 
-```bash
-curl -fsSL https://get.posturermm.com | sudo sh
-```
-
-It backs up first, then upgrades. Offline, or upgrading by hand: follow the upgrade steps linked at the end of these notes. No manual steps.
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
 ### New
 
 - **One-line install and upgrade.** `curl -fsSL https://get.posturermm.com | sudo sh` installs on a fresh Linux host, or backs up and upgrades an existing one.
-- **Aim by tags and sites.** Windows, scans, policies, alert rules and monitors can target tags and sites, not just groups.
+- **Aim by tags and sites.** Maintenance windows, scans, policies, alert rules and monitors can target tags and sites, not just groups.
 - **Restarts belong to the maintenance window.** A window says whether it may restart machines; with none, nothing restarts unasked.
 - **Install Linux packages** from Deploy → Software.
-- **Container-aware agents.** In an LXC, host-only checks read N/A instead of failing.
+- **Container-aware agents.** In an LXC, host-only checks read Not measured instead of failing.
 - **Easier enrollment.** One Add endpoints page with inline approve, plus an optional admission window.
-- **Various UI and UX improvements**, plus light, dark and colour-vision themes.
+- **Light, dark and color-vision themes.** Choose one under Settings → Preferences.
 
 ### Fixed
 
-- Linux Vulnerabilities tab failing on very large packages.
-- Heavy reports failing on Docker for lack of shared memory.
-- A Windows agent moved to a new server enrolling twice.
-- Downloads showing as failed while the Bastion connection was closed.
+- **The Linux Vulnerabilities tab failed on very large packages.** It now loads.
+- **Heavy reports failed on Docker for lack of shared memory.** They now complete.
+- **A Windows agent moved to a new server enrolled twice.** It now enrolls once.
+- **Downloads showed as failed while the Bastion connection was closed.** They no longer read as failed while the connection is closed.
 
 ### Security
 
@@ -94,18 +152,14 @@ More of your installed apps now get updates: per-user installs update in place, 
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. The agent fixes below take effect once a device runs this version, and the GPU-Z download fix takes effect once your Bastion runs it.
+Agents upgrade through your upgrade policy. The agent fixes below take effect once a device runs this version, and the GPU-Z download fix takes effect once your Bastion runs it.
 
 ### New
 
 - **Per-user apps update in place.** When an app is installed only for one user and its publisher ships a per-user installer, the update runs in that user's own session the next time they are signed in. Copies installed for the whole machine are updated exactly as before, and moving a per-user copy to a machine-wide install stays a choice you make.
-- **More apps recognised for updates.** An installed app that matches no catalogue code is now matched by its name and publisher when exactly one catalogue app fits. Apps that ship one product per year, such as Visual Studio Build Tools 2019, 2022 and 2026, match only their own year, so you are never offered a different product as an "update".
+- **More apps recognized for updates.** An installed app that matches no catalog code is now matched by its name and publisher when exactly one catalog app fits. Apps that ship one product per year, such as Visual Studio Build Tools 2019, 2022 and 2026, match only their own year, so you are never offered a different product as an "update".
 - **Installers that replace the old version.** Where the publisher says an update must remove the previous version first, PostureRMM does so. Where the publisher says an app cannot be updated over itself, the deployment is refused up front instead of failing on the device.
 - **Apps PostureRMM cannot deploy say so.** Apps whose installer cannot run silently, such as the EA app and Visual Studio Build Tools, show as not deliverable with the reason, instead of offering a Deploy that would fail. Their vulnerabilities still count.
 - **Dynamic groups in access scopes.** An operator whose access is scoped to a dynamic group now sees and manages exactly that group's current members, and changes to tags, Role or custom fields update membership straight away.
@@ -135,18 +189,14 @@ More of your installed apps now get updates: per-user installs update in place, 
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. The agent fixes below take effect once a device runs this version, and the GPU-Z download fix takes effect once your Bastion runs it.
+Agents upgrade through your upgrade policy. The agent fixes below take effect once a device runs this version, and the GPU-Z download fix takes effect once your Bastion runs it.
 
 ### New
 
 - **Per-user apps update in place.** When an app is installed only for one user and its publisher ships a per-user installer, the update runs in that user's own session the next time they are signed in. Copies installed for the whole machine are updated exactly as before, and moving a per-user copy to a machine-wide install stays a choice you make.
-- **More apps recognised for updates.** An installed app that matches no catalogue code is now matched by its name and publisher when exactly one catalogue app fits. Apps that ship one product per year, such as Visual Studio Build Tools 2019, 2022 and 2026, match only their own year, so you are never offered a different product as an "update".
+- **More apps recognized for updates.** An installed app that matches no catalog code is now matched by its name and publisher when exactly one catalog app fits. Apps that ship one product per year, such as Visual Studio Build Tools 2019, 2022 and 2026, match only their own year, so you are never offered a different product as an "update".
 - **Installers that replace the old version.** Where the publisher says an update must remove the previous version first, PostureRMM does so. Where the publisher says an app cannot be updated over itself, the deployment is refused up front instead of failing on the device.
 - **Apps PostureRMM cannot deploy say so.** Apps whose installer cannot run silently, such as the EA app and Visual Studio Build Tools, show as not deliverable with the reason, instead of offering a Deploy that would fail. Their vulnerabilities still count.
 - **Dynamic groups in access scopes.** An operator whose access is scoped to a dynamic group now sees and manages exactly that group's current members, and changes to tags, Role or custom fields update membership straight away.
@@ -176,13 +226,9 @@ Automation gets its own home, STIG checklists export straight to STIG Viewer, an
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. The two agent fixes below take effect once a device runs this version.
+Agents upgrade through your upgrade policy. The two agent fixes below take effect once a device runs this version.
 
 ### New
 
@@ -223,13 +269,9 @@ Pending updates now count every copy that needs updating, including copies one u
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy; the tray fix below needs an agent on this version.
+Agents upgrade through your upgrade policy; the tray fix below needs an agent on this version.
 
 ### New
 
@@ -244,7 +286,7 @@ There are no manual steps. Agents upgrade through your upgrade policy; the tray 
 ### Fixed
 
 - **.NET showed dozens of vulnerabilities it did not have.** Each .NET release line is now matched against its own version numbers.
-- **The Vulnerabilities panel offered an update the Updates tab did not show.** Both read the same catalogue decision.
+- **The Vulnerabilities panel offered an update the Updates tab did not show.** Both read the same catalog decision.
 - **The tray's update list went blank during "Update all".** Updates it started stay listed while they install.
 - **A device's Pending updates said "Deploy".** It says "Install".
 - **A stray scrollbar appeared after the last tab on a device page.** It is gone.
@@ -266,13 +308,9 @@ Updates now reach apps that only ship as a zip or an MSIX, apps installed for a 
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. Zip-packaged apps and the move from an MSI install to an MSIX install need an agent on this version; older agents are told to upgrade instead of trying.
+Agents upgrade through your upgrade policy. Zip-packaged apps and the move from an MSI install to an MSIX install need an agent on this version; older agents are told to upgrade instead of trying.
 
 ### New
 
@@ -309,13 +347,9 @@ Updates now reach apps that only ship as a zip or an MSIX, apps installed for a 
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. Zip-packaged apps and the move from an MSI install to an MSIX install need an agent on this version; older agents are told to upgrade instead of trying.
+Agents upgrade through your upgrade policy. Zip-packaged apps and the move from an MSI install to an MSIX install need an agent on this version; older agents are told to upgrade instead of trying.
 
 ### New
 
@@ -352,17 +386,13 @@ A new look for the whole console, one-click vulnerability scans, wider vulnerabi
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. The tray portal's new look needs an agent on this version.
+Agents upgrade through your upgrade policy. The tray portal's new look needs an agent on this version.
 
 ### New
 
-- **A new look.** The console uses the Inter typeface, a darker and calmer palette, a single indigo accent for actions, and coloured status pills for scores and states. The sidebar lists only the main areas, with labels. Each page switches between its views from tabs under its title, and the sign-in page carries the product's branding. Endpoint lists show each machine's operating system as an icon, and search results and slide-overs show what kind of thing you are looking at. Every page now uses the same summary figures, tabs, tables, buttons, empty states and coloured notifications, and clicking a row in any list opens its details in a side panel beside the list. The agent's tray window, where users see and run their updates, takes the same typeface and colours once the endpoint runs this release's agent.
+- **A new look.** The console uses the Inter typeface, a darker and calmer palette, a single indigo accent for actions, and colored status pills for scores and states. The sidebar lists only the main areas, with labels. Each page switches between its views from tabs under its title, and the sign-in page carries the product's branding. Endpoint lists show each machine's operating system as an icon, and search results and slide-overs show what kind of thing you are looking at. Every page now uses the same summary figures, tabs, tables, buttons, empty states and colored notifications, and clicking a row in any list opens its details in a side panel beside the list. The agent's tray window, where users see and run their updates, takes the same typeface and colors once the endpoint runs this release's agent.
 - **Endpoints at a glance.** The Endpoints page opens with your fleet's posture score and a card for each pillar naming its top finding. Click a pillar's health band to filter the list to those endpoints. The list refreshes every 30 seconds, and the endpoint count and Export sit in the page header.
 - **One-click vulnerability scan.** A device's Collect actions include Vulnerability scan. It asks the agent for a fresh inventory and, on Windows, a Windows Update scan, then re-checks everything for CVEs. It is also in the Endpoints bulk actions and on the API. If one part cannot run, for example because a Windows Update scan is already running, the other still runs and you are told what was skipped.
 - **Vulnerability scores for more CVEs.** When the National Vulnerability Database has no CVSS 3 score for a CVE, PostureRMM now uses its CVSS 4.0 or 2.0 score. Each score is labelled with its version in the console, exports and the API. New CVEs the database has not analysed yet are matched from the affected products their publisher listed.
@@ -386,7 +416,7 @@ There are no manual steps. Agents upgrade through your upgrade policy. The tray 
 - **Counts were printed inconsistently.** Thousands are grouped everywhere, and open CVEs and findings use one vocabulary and one rounding.
 - **A flat disk volume showed a fill projection.** It no longer does.
 - **Dialogs, menus and toasts were a lighter grey than the pages behind them.** They now sit on the dark palette, one step above the panel.
-- **Score columns had uneven gaps.** List columns are aligned consistently: text on the left, scores, counts and actions centred.
+- **Score columns had uneven gaps.** List columns are aligned consistently: text on the left, scores, counts and actions centerd.
 - **The dashboard trend chart carried a vertical "Model v10" label.** The chart is clean; the caption beneath it says when the scoring model changed.
 
 ### Security
@@ -398,8 +428,8 @@ This release includes security hardening. All installs before 1.33.2 should upgr
 - **The console looks different.** Navigation moved: the sidebar holds the main areas, and the tabs under each page title switch between views. Nothing was removed.
 - **Reboot dialogs now ask for a reason of at least ten characters.** The reason is kept with the change.
 - **Exports and the endpoint API gained columns** for the CVSS figure and its version. A script that reads columns by position should be checked.
-- **Built-in Windows apps are hidden from the Software page by default.** Use the Built-in apps view to see them. Agents on this version also recognise apps your hardware vendor or administrator pre-installed.
-- **Clickable counts in tables are plain until you point at them.** They turn the link colour on hover or keyboard focus.
+- **Built-in Windows apps are hidden from the Software page by default.** Use the Built-in apps view to see them. Agents on this version also recognize apps your hardware vendor or administrator pre-installed.
+- **Clickable counts in tables are plain until you point at them.** They turn the link color on hover or keyboard focus.
 - **Users can no longer change their own email address.** An administrator changes it for them.
 - **Administrators limited to groups have a narrower reach.** Creating groups, rolling out agents to the whole Organization, creating install keys not tied to a group, changing proxies, and linking an Organization to a PSA company need a super admin. An administrator with no assigned groups counts as limited.
 - **API keys cannot sign in, change a password or manage two-factor sign-in** for anyone, at any role. Use the console for those.
@@ -417,17 +447,13 @@ A new look for the whole console, one-click vulnerability scans, wider vulnerabi
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. The tray portal's new look needs an agent on this version.
+Agents upgrade through your upgrade policy. The tray portal's new look needs an agent on this version.
 
 ### New
 
-- **A new look.** The console uses the Inter typeface, a darker and calmer palette, a single indigo accent for actions, and coloured status pills for scores and states. The sidebar lists only the main areas, with labels. Each page switches between its views from tabs under its title, and the sign-in page carries the product's branding. Endpoint lists show each machine's operating system as an icon, and search results and slide-overs show what kind of thing you are looking at. Every page now uses the same summary figures, tabs, tables, buttons, empty states and coloured notifications, and clicking a row in any list opens its details in a side panel beside the list. The agent's tray window, where users see and run their updates, takes the same typeface and colours once the endpoint runs this release's agent.
+- **A new look.** The console uses the Inter typeface, a darker and calmer palette, a single indigo accent for actions, and colored status pills for scores and states. The sidebar lists only the main areas, with labels. Each page switches between its views from tabs under its title, and the sign-in page carries the product's branding. Endpoint lists show each machine's operating system as an icon, and search results and slide-overs show what kind of thing you are looking at. Every page now uses the same summary figures, tabs, tables, buttons, empty states and colored notifications, and clicking a row in any list opens its details in a side panel beside the list. The agent's tray window, where users see and run their updates, takes the same typeface and colors once the endpoint runs this release's agent.
 - **Endpoints at a glance.** The Endpoints page opens with your fleet's posture score and a card for each pillar naming its top finding. Click a pillar's health band to filter the list to those endpoints. The list refreshes every 30 seconds, and the endpoint count and Export sit in the page header.
 - **One-click vulnerability scan.** A device's Collect actions include Vulnerability scan. It asks the agent for a fresh inventory and, on Windows, a Windows Update scan, then re-checks everything for CVEs. It is also in the Endpoints bulk actions and on the API. If one part cannot run, for example because a Windows Update scan is already running, the other still runs and you are told what was skipped.
 - **Vulnerability scores for more CVEs.** When the National Vulnerability Database has no CVSS 3 score for a CVE, PostureRMM now uses its CVSS 4.0 or 2.0 score. Each score is labelled with its version in the console, exports and the API. New CVEs the database has not analysed yet are matched from the affected products their publisher listed.
@@ -462,7 +488,7 @@ There are no manual steps. Agents upgrade through your upgrade policy. The tray 
 - **Counts were printed inconsistently.** Thousands are grouped everywhere, and open CVEs and findings use one vocabulary and one rounding.
 - **A flat disk volume showed a fill projection.** It no longer does.
 - **Dialogs, menus and toasts were a lighter grey than the pages behind them.** They now sit on the dark palette, one step above the panel.
-- **Score columns had uneven gaps.** List columns are aligned consistently: text on the left, scores, counts and actions centred.
+- **Score columns had uneven gaps.** List columns are aligned consistently: text on the left, scores, counts and actions centerd.
 - **The dashboard trend chart carried a vertical "Model v10" label.** The chart is clean; the caption beneath it says when the scoring model changed.
 
 ### Worth knowing
@@ -470,8 +496,8 @@ There are no manual steps. Agents upgrade through your upgrade policy. The tray 
 - **The console looks different.** Navigation moved: the sidebar holds the main areas, and the tabs under each page title switch between views. Nothing was removed.
 - **Reboot dialogs now ask for a reason of at least ten characters.** The reason is kept with the change.
 - **Exports and the endpoint API gained columns** for the CVSS figure and its version. A script that reads columns by position should be checked.
-- **Built-in Windows apps are hidden from the Software page by default.** Use the Built-in apps view to see them. Agents on this version also recognise apps your hardware vendor or administrator pre-installed.
-- **Clickable counts in tables are plain until you point at them.** They turn the link colour on hover or keyboard focus.
+- **Built-in Windows apps are hidden from the Software page by default.** Use the Built-in apps view to see them. Agents on this version also recognize apps your hardware vendor or administrator pre-installed.
+- **Clickable counts in tables are plain until you point at them.** They turn the link color on hover or keyboard focus.
 - **Users can no longer change their own email address.** An administrator changes it for them.
 - **Administrators limited to groups have a narrower reach.** Creating groups, rolling out agents to the whole Organization, creating install keys not tied to a group, changing proxies, and linking an Organization to a PSA company need a super admin. An administrator with no assigned groups counts as limited.
 - **API keys cannot sign in, change a password or manage two-factor sign-in** for anyone, at any role. Use the console for those.
@@ -489,17 +515,13 @@ A new look for the whole console, one-click vulnerability scans, wider vulnerabi
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. Agents upgrade through your upgrade policy. The tray portal's new look needs an agent on this version.
+Agents upgrade through your upgrade policy. The tray portal's new look needs an agent on this version.
 
 ### New
 
-- **A new look.** The console uses the Inter typeface, a darker and calmer palette, a single indigo accent for actions, and coloured status pills for scores and states. The sidebar lists only the main areas, with labels. Each page switches between its views from tabs under its title, and the sign-in page carries the product's branding. Endpoint lists show each machine's operating system as an icon, and search results and slide-overs show what kind of thing you are looking at. Every page now uses the same summary figures, tabs, tables, buttons, empty states and coloured notifications, and clicking a row in any list opens its details in a side panel beside the list. The agent's tray window, where users see and run their updates, takes the same typeface and colours once the endpoint runs this release's agent.
+- **A new look.** The console uses the Inter typeface, a darker and calmer palette, a single indigo accent for actions, and colored status pills for scores and states. The sidebar lists only the main areas, with labels. Each page switches between its views from tabs under its title, and the sign-in page carries the product's branding. Endpoint lists show each machine's operating system as an icon, and search results and slide-overs show what kind of thing you are looking at. Every page now uses the same summary figures, tabs, tables, buttons, empty states and colored notifications, and clicking a row in any list opens its details in a side panel beside the list. The agent's tray window, where users see and run their updates, takes the same typeface and colors once the endpoint runs this release's agent.
 - **Endpoints at a glance.** The Endpoints page opens with your fleet's posture score and a card for each pillar naming its top finding. Click a pillar's health band to filter the list to those endpoints. The list refreshes every 30 seconds, and the endpoint count and Export sit in the page header.
 - **One-click vulnerability scan.** A device's Collect actions include Vulnerability scan. It asks the agent for a fresh inventory and, on Windows, a Windows Update scan, then re-checks everything for CVEs. It is also in the Endpoints bulk actions and on the API. If one part cannot run, for example because a Windows Update scan is already running, the other still runs and you are told what was skipped.
 - **Vulnerability scores for more CVEs.** When the National Vulnerability Database has no CVSS 3 score for a CVE, PostureRMM now uses its CVSS 4.0 or 2.0 score. Each score is labelled with its version in the console, exports and the API. New CVEs the database has not analysed yet are matched from the affected products their publisher listed.
@@ -534,7 +556,7 @@ There are no manual steps. Agents upgrade through your upgrade policy. The tray 
 - **Counts were printed inconsistently.** Thousands are grouped everywhere, and open CVEs and findings use one vocabulary and one rounding.
 - **A flat disk volume showed a fill projection.** It no longer does.
 - **Dialogs, menus and toasts were a lighter grey than the pages behind them.** They now sit on the dark palette, one step above the panel.
-- **Score columns had uneven gaps.** List columns are aligned consistently: text on the left, scores, counts and actions centred.
+- **Score columns had uneven gaps.** List columns are aligned consistently: text on the left, scores, counts and actions centerd.
 - **The dashboard trend chart carried a vertical "Model v10" label.** The chart is clean; the caption beneath it says when the scoring model changed.
 
 ### Worth knowing
@@ -542,8 +564,8 @@ There are no manual steps. Agents upgrade through your upgrade policy. The tray 
 - **The console looks different.** Navigation moved: the sidebar holds the main areas, and the tabs under each page title switch between views. Nothing was removed.
 - **Reboot dialogs now ask for a reason of at least ten characters.** The reason is kept with the change.
 - **Exports and the endpoint API gained columns** for the CVSS figure and its version. A script that reads columns by position should be checked.
-- **Built-in Windows apps are hidden from the Software page by default.** Use the Built-in apps view to see them. Agents on this version also recognise apps your hardware vendor or administrator pre-installed.
-- **Clickable counts in tables are plain until you point at them.** They turn the link colour on hover or keyboard focus.
+- **Built-in Windows apps are hidden from the Software page by default.** Use the Built-in apps view to see them. Agents on this version also recognize apps your hardware vendor or administrator pre-installed.
+- **Clickable counts in tables are plain until you point at them.** They turn the link color on hover or keyboard focus.
 - **Users can no longer change their own email address.** An administrator changes it for them.
 - **Administrators limited to groups have a narrower reach.** Creating groups, rolling out agents to the whole Organization, creating install keys not tied to a group, changing proxies, and linking an Organization to a PSA company need a super admin. An administrator with no assigned groups counts as limited.
 - **API keys cannot sign in, change a password or manage two-factor sign-in** for anyone, at any role. Use the console for those.
@@ -563,20 +585,16 @@ Connect an AI client to PostureRMM, automate most of the console over the API, s
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. The first start can take a minute or two on a large vulnerability history. Agents upgrade through your upgrade policy, and nothing needs forcing. Upgrade your agents promptly: the tray portal changes, the clean Windows stop, the kept Windows Update catalogue and the repaired feature list need an agent on this version.
+The first start can take a minute or two on a large vulnerability history. Agents upgrade through your upgrade policy, and nothing needs forcing. Upgrade your agents promptly: the tray portal changes, the clean Windows stop, the kept Windows Update catalog and the repaired feature list need an agent on this version.
 
 If a script or AI client that uses Python 3.13 or newer refuses your install's certificate, see the optional step under Worth knowing.
 
 ### New
 
 - **Connect an AI client.** PostureRMM answers the Model Context Protocol at `/mcp`, so an AI client such as Claude Code can read your fleet: posture, endpoints, vulnerabilities, compliance, alerts, changes and the audit log. There is nothing to install, and it works with no internet. Make a key under My account → API access. By default it can only look. A second key made with Allow AI writes can scan, apply safe fixes, cancel, stop or revert a Change, release or abort a canary, restart a service, tag endpoints and approve or reject a waiting computer, always within the key's role and groups. Revealing a stored credential, deleting an endpoint, managing users, Organizations or API keys, and security settings are never offered to an AI client. The guide is Connect an AI client.
-- **Most console actions now have a documented API route.** Device actions, reverting or stopping a Change, enrollment approvals, groups and proxies, policies and maintenance windows, patch baselines, custom apps, the app catalog's icons and bulk enable, tags, property definitions, the script library and its approvals, alert rules, monitors, notification channels, messages, invitations, reports, network discovery, Bastion settings, licence sync, install keys, user permissions, stored credential rotation, scoring, retention and brand settings, and Organization delete can all be driven by a key. Creating a Change takes an `Idempotency-Key`, so a retried call never dispatches twice. Every key call now records its outcome (succeeded, refused or failed) in the audit log, and a refusal says why. Security settings stay in the console. Anything that runs code on your endpoints, such as scripts and installer uploads, is never offered to an AI client either.
+- **Most console actions now have a documented API route.** Device actions, reverting or stopping a Change, enrollment approvals, groups and proxies, policies and maintenance windows, patch baselines, custom apps, the app catalog's icons and bulk enable, tags, property definitions, the script library and its approvals, alert rules, monitors, notification channels, messages, invitations, reports, network discovery, Bastion settings, license sync, install keys, user permissions, stored credential rotation, scoring, retention and brand settings, and Organization delete can all be driven by a key. Creating a Change takes an `Idempotency-Key`, so a retried call never dispatches twice. Every key call now records its outcome (succeeded, refused or failed) in the audit log, and a refusal says why. Security settings stay in the console. Anything that runs code on your endpoints, such as scripts and installer uploads, is never offered to an AI client either.
 - **Posture scores show their working.** Each pillar's coverage sits beside its score, and a line on the dashboard says how the score is built. Prevention weighs checks by severity (high 50%, medium 35%, low 15%). Patching and Performance count each fact once, with partial credit where a measurement has several thresholds, so one problem no longer fails several rules. A CVE with no fix is labelled "No fix available". The letter grade is gone from the console.
 - **See and fix end-of-life apps on a device.** The device's Patching tab lists every end-of-life app with its end date, the supported line, whether that line is already installed, what the rule costs the device in Patching points, and Install or Uninstall buttons.
 - **A tray portal that matches the console.** It uses the dashboard's score card, buttons and tables, draws a 7-day posture trend and shows each app's own icon on update rows. Check in, Run scan and Restart agent say what happened ("Checked in 20:41", "Just ran. Try again at 20:43"). When an update had to wait for a program you closed, the toast says it is installing, and the Updated toast offers Reopen for that program.
@@ -598,7 +616,7 @@ If a script or AI client that uses Python 3.13 or newer refuses your install's c
 - **Pinned per-user app copies were counted current while the device listed them behind.** The baseline view and the device now agree.
 - **A stopped Windows Time service on a standalone PC failed the time rule.** A trigger-start service that synced recently is healthy.
 - **Stopping the Windows agent logged an error and reported a failed exit.** Stop always finishes its drain and exits cleanly, and a reboot gets the same grace.
-- **The Windows agent fetched its offline Windows Update catalogue (about 680 MB) again every day.** It is kept and reused, and an upgrade keeps the copy an older agent left.
+- **The Windows agent fetched its offline Windows Update catalog (about 680 MB) again every day.** It is kept and reused, and an upgrade keeps the copy an older agent left.
 - **A failed Windows features query wiped the device's feature list**, and feature-policy drift read Unknown until the next good collection. The last list is kept.
 - **The agent log was noisy and unhelpful.** Probing the control pipe and a long outage no longer flood it, an announced restart is not a warning, and it says when the live connection is up, down or restored and what a deferred task is waiting for. Each signed-in user's tray logs to its own file.
 - **`msiexec /x` failed on an agent with tamper protection off**, and an agent moved to a new server could be refused for good because of the old server's install key. Both work now, on Windows and Linux.
@@ -614,7 +632,7 @@ If a script or AI client that uses Python 3.13 or newer refuses your install's c
 - **A scheduled report runs with its owner's access as it is now.** If the owner was removed or disabled, it sends nothing and shows Failed with the reason. If the owner was demoted to Helpdesk, it covers only what that person can read. Create the report again under an account that should own it.
 - **Optional: strict clients and an existing certificate.** A certificate this install generated before this release lacks an identifier that Python 3.13 and newer require, so those clients refuse it even with the CA trusted. A new install has it, and so does any certificate minted from now on. To re-mint yours now, follow "Reissuing the generated certificate" in the configuration guide. Enrolled agents keep working. Skip it if no strict client connects.
 - **A Windows PC is for trying PostureRMM.** The server runs only while someone is signed in with Docker Desktop running. Put a server you leave unattended on Linux, or in a small Linux VM on Hyper-V.
-- **Several features need the agent on this version:** the tray portal changes, the clean Windows stop, the kept catalogue, the repaired feature list and the improved Windows Time verdict. Until then the device behaves as before.
+- **Several features need the agent on this version:** the tray portal changes, the clean Windows stop, the kept catalog, the repaired feature list and the improved Windows Time verdict. Until then the device behaves as before.
 
 <a id="v1.32.0"></a>
 
@@ -624,20 +642,16 @@ Connect an AI client to PostureRMM, automate most of the console over the API, s
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. The first start can take a minute or two on a large vulnerability history. Agents upgrade through your upgrade policy, and nothing needs forcing. Upgrade your agents promptly: the tray portal changes, the clean Windows stop, the kept Windows Update catalogue and the repaired feature list need an agent on this version.
+The first start can take a minute or two on a large vulnerability history. Agents upgrade through your upgrade policy, and nothing needs forcing. Upgrade your agents promptly: the tray portal changes, the clean Windows stop, the kept Windows Update catalog and the repaired feature list need an agent on this version.
 
 If a script or AI client that uses Python 3.13 or newer refuses your install's certificate, see the optional step under Worth knowing.
 
 ### New
 
 - **Connect an AI client.** PostureRMM answers the Model Context Protocol at `/mcp`, so an AI client such as Claude Code can read your fleet: posture, endpoints, vulnerabilities, compliance, alerts, changes and the audit log. There is nothing to install, and it works with no internet. Make a key under My account → API access. By default it can only look. A second key made with Allow AI writes can scan, apply safe fixes, cancel, stop or revert a Change, release or abort a canary, restart a service, tag endpoints and approve or reject a waiting computer, always within the key's role and groups. Revealing a stored credential, deleting an endpoint, managing users, Organizations or API keys, and security settings are never offered to an AI client. The guide is Connect an AI client.
-- **Most console actions now have a documented API route.** Device actions, reverting or stopping a Change, enrollment approvals, groups and proxies, policies and maintenance windows, patch baselines, custom apps, the app catalog's icons and bulk enable, tags, property definitions, the script library and its approvals, alert rules, monitors, notification channels, messages, invitations, reports, network discovery, Bastion settings, licence sync, install keys, user permissions, stored credential rotation, scoring, retention and brand settings, and Organization delete can all be driven by a key. Creating a Change takes an `Idempotency-Key`, so a retried call never dispatches twice. Every key call now records its outcome (succeeded, refused or failed) in the audit log, and a refusal says why. Security settings stay in the console. Anything that runs code on your endpoints, such as scripts and installer uploads, is never offered to an AI client either.
+- **Most console actions now have a documented API route.** Device actions, reverting or stopping a Change, enrollment approvals, groups and proxies, policies and maintenance windows, patch baselines, custom apps, the app catalog's icons and bulk enable, tags, property definitions, the script library and its approvals, alert rules, monitors, notification channels, messages, invitations, reports, network discovery, Bastion settings, license sync, install keys, user permissions, stored credential rotation, scoring, retention and brand settings, and Organization delete can all be driven by a key. Creating a Change takes an `Idempotency-Key`, so a retried call never dispatches twice. Every key call now records its outcome (succeeded, refused or failed) in the audit log, and a refusal says why. Security settings stay in the console. Anything that runs code on your endpoints, such as scripts and installer uploads, is never offered to an AI client either.
 - **Posture scores show their working.** Each pillar's coverage sits beside its score, and a line on the dashboard says how the score is built. Prevention weighs checks by severity (high 50%, medium 35%, low 15%). Patching and Performance count each fact once, with partial credit where a measurement has several thresholds, so one problem no longer fails several rules. A CVE with no fix is labelled "No fix available". The letter grade is gone from the console.
 - **See and fix end-of-life apps on a device.** The device's Patching tab lists every end-of-life app with its end date, the supported line, whether that line is already installed, what the rule costs the device in Patching points, and Install or Uninstall buttons.
 - **A tray portal that matches the console.** It uses the dashboard's score card, buttons and tables, draws a 7-day posture trend and shows each app's own icon on update rows. Check in, Run scan and Restart agent say what happened ("Checked in 20:41", "Just ran. Try again at 20:43"). When an update had to wait for a program you closed, the toast says it is installing, and the Updated toast offers Reopen for that program.
@@ -659,7 +673,7 @@ If a script or AI client that uses Python 3.13 or newer refuses your install's c
 - **Pinned per-user app copies were counted current while the device listed them behind.** The baseline view and the device now agree.
 - **A stopped Windows Time service on a standalone PC failed the time rule.** A trigger-start service that synced recently is healthy.
 - **Stopping the Windows agent logged an error and reported a failed exit.** Stop always finishes its drain and exits cleanly, and a reboot gets the same grace.
-- **The Windows agent fetched its offline Windows Update catalogue (about 680 MB) again every day.** It is kept and reused, and an upgrade keeps the copy an older agent left.
+- **The Windows agent fetched its offline Windows Update catalog (about 680 MB) again every day.** It is kept and reused, and an upgrade keeps the copy an older agent left.
 - **A failed Windows features query wiped the device's feature list**, and feature-policy drift read Unknown until the next good collection. The last list is kept.
 - **The agent log was noisy and unhelpful.** Probing the control pipe and a long outage no longer flood it, an announced restart is not a warning, and it says when the live connection is up, down or restored and what a deferred task is waiting for. Each signed-in user's tray logs to its own file.
 - **`msiexec /x` failed on an agent with tamper protection off**, and an agent moved to a new server could be refused for good because of the old server's install key. Both work now, on Windows and Linux.
@@ -675,7 +689,7 @@ If a script or AI client that uses Python 3.13 or newer refuses your install's c
 - **A scheduled report runs with its owner's access as it is now.** If the owner was removed or disabled, it sends nothing and shows Failed with the reason. If the owner was demoted to Helpdesk, it covers only what that person can read. Create the report again under an account that should own it.
 - **Optional: strict clients and an existing certificate.** A certificate this install generated before this release lacks an identifier that Python 3.13 and newer require, so those clients refuse it even with the CA trusted. A new install has it, and so does any certificate minted from now on. To re-mint yours now, follow "Reissuing the generated certificate" in the configuration guide. Enrolled agents keep working. Skip it if no strict client connects.
 - **A Windows PC is for trying PostureRMM.** The server runs only while someone is signed in with Docker Desktop running. Put a server you leave unattended on Linux, or in a small Linux VM on Hyper-V.
-- **Several features need the agent on this version:** the tray portal changes, the clean Windows stop, the kept catalogue, the repaired feature list and the improved Windows Time verdict. Until then the device behaves as before.
+- **Several features need the agent on this version:** the tray portal changes, the clean Windows stop, the kept catalog, the repaired feature list and the improved Windows Time verdict. Until then the device behaves as before.
 
 <a id="v1.31.0"></a>
 
@@ -685,13 +699,9 @@ Sign in with your directory, publish your own apps and certificates, keep device
 
 ### Upgrading
 
-Back up first, because database migrations cannot be undone. Then, in the folder holding your `docker-compose.yml`:
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
 
-```bash
-docker compose pull && docker compose up -d
-```
-
-There are no manual steps. The first start can take a few minutes on a large history. Duplicate open alerts are merged into the oldest (marked cleared, not deleted). If a sign-in method was deleted, people who used it are re-linked by verified email at their next sign-in.
+The first start can take a few minutes on a large history. Duplicate open alerts are merged into the oldest (marked cleared, not deleted). If a sign-in method was deleted, people who used it are re-linked by verified email at their next sign-in.
 
 Agents upgrade through your upgrade policy, and nothing needs forcing. Upgrade your agents promptly: certificates and tamper protection need an agent on this version, and agents older than 1.31.0 don't verify release signatures until they've upgraded once.
 
@@ -732,7 +742,7 @@ Agents upgrade through your upgrade policy, and nothing needs forcing. Upgrade y
 
 - **CSV and JSON report exports write dates as RFC 3339** (`2026-09-20T10:00:00Z`) rather than `2026-09-20 10:00:00 UTC`, so check anything that reads them.
 - **Two pages are gone and return 404.** `/admin/app-catalogue` moved to Software → Custom apps and Catalog, and the Prevention baseline changelog page was removed. The top of the Prevention page still says when the baseline moved.
-- **Wording changed.** "Fires" is now "Triggered alerts", "catalogue" is "catalog" in the interface, and the risk register's "Operations" category is "Coverage". A fresh install seeds a leaner set of default alert rules; existing rules are untouched.
+- **Wording changed.** "Fires" is now "Triggered alerts", the interface spells "catalog" the American way, and the risk register's "Operations" category is "Coverage". A fresh install seeds a leaner set of default alert rules; existing rules are untouched.
 - **The access log is also written to the data volume** as one JSON line per request, in `logs/access.<date>.jsonl`, kept for 90 days or 500 MB, so it survives recreating the container. `POSTURERMM_LOGGING__ACCESS_LOG_RETENTION_DAYS` and `POSTURERMM_LOGGING__ACCESS_LOG_MAX_MB` tune it, and `0` for either turns the file off; the container log keeps the lines. The lines hold client IPs and user emails.
 - **Releases are signed.** A release whose signature is missing or wrong is no longer published, and agents verify it.
 - **Moving agents to a new server or proxy is simpler.** An agent given the new server's certificate pin switches to it at its next start, and keeps trying every five minutes if the new server is down then. It never trusts a certificate the pin does not name. The production guide has a table of what to set for each move.
@@ -748,7 +758,7 @@ Agents upgrade through your upgrade policy, and nothing needs forcing. Upgrade y
 - **Settings tree, finished.** The category tree stays in view as you scroll, a hub's lit row lists that hub's pages, and group headings no longer look like links. Lists are tree rows, and adding, editing or deleting an item leaves you on the refreshed list. Card headers state what is set, with their actions beside them.
 - **Notification channels open inside Settings.** Channels and a channel's delivery health render in the Settings tree, and the Alerts page links there.
 - **System health fixes.** "All N binaries" opens a real list, half-width Bastion tables fit, and pages with tabs name their sibling pages in the page head.
-- **Smaller fixes.** A rejected licence code comes back as you typed it, and one Settings section's request no longer discards another's. The People & access card lists the first ten users of the Users page rather than the newest. Dependency updates, including one for a library release that was withdrawn.
+- **Smaller fixes.** A rejected license code comes back as you typed it, and one Settings section's request no longer discards another's. The People & access card lists the first ten users of the Users page rather than the newest. Dependency updates, including one for a library release that was withdrawn.
 
 Upgrading: no manual steps. Back up, then follow the upgrade steps; agents follow through your upgrade policy.
 
@@ -758,12 +768,12 @@ Upgrading: no manual steps. Back up, then follow the upgrade steps; agents follo
 
 - **Settings, redesigned.** Settings is now five long pages (Personal, Access, Fleet, Automation, System) under a category tree inside the page, and nothing is hidden behind a fold-out. People & access shows Users, Organizations and SSO together. Fleet setup puts enrollment keys, groups, tags and custom properties on one page, with a link to endpoints waiting for approval. Each section's actions sit in its header. Old settings links redirect.
 - **System health has its own sidebar entry.** Feed status, Bastion and Scheduler health are tabs under it, and each role sees only the tabs it can use. Long ledgers like feed hydration and the reconciliation log show the latest 10 entries, with a link to the full list.
-- **License in one place.** Your licence, installation ID and deactivation now live in Settings › Deployment, beside the catalogue age warning. Feed sync health shows the licence as a reading.
+- **License in one place.** Your license, installation ID and deactivation now live in Settings › Deployment, beside the catalog age warning. Feed sync health shows the license as a reading.
 - **Vulnerability age and trend.** The dashboard and the fleet report show a vulnerability age × severity matrix beside a severity trend, with a strip of affected endpoints. The report adds CVE age and trend tables before the findings list.
 - **One Patch-all for a CVE on Windows and Linux.** A CVE fixed on both platforms gets one Patch-all and one Deploy, which files a deployment per platform. Its count includes Linux distribution fixes. The CVE link opens exactly the endpoints the count included, and no Windows machine is offered a Linux package.
 - **RHEL 10 compliance.** RHEL 10 is imported from DISA's released V1R1 STIG, and PostureRMM Recommended scores the same 46 requirements on RHEL 10 as on RHEL 9. A missing `grub.cfg` now reads not applicable on RHEL 9/10 and Debian 12/13.
 - **Group-scoped users see only their groups' findings.** A user limited to some groups no longer sees vulnerability findings or trends from endpoints outside those groups.
-- **Smaller fixes.** .NET 10 runtimes are listed once and matched to their CVEs, and a removed .NET runtime leaves no inventory row. The DISA STIG download reads DISA's current catalogue page. Webhook delivery holds no idle connections. App catalogue no longer has saved views. The audit log always shows who did each action.
+- **Smaller fixes.** .NET 10 runtimes are listed once and matched to their CVEs, and a removed .NET runtime leaves no inventory row. The DISA STIG download reads DISA's current catalog page. Webhook delivery holds no idle connections. App catalog no longer has saved views. The audit log always shows who did each action.
 
 Upgrading: no manual steps. Back up, then follow the upgrade steps; agents follow through your upgrade policy.
 
@@ -773,10 +783,10 @@ Upgrading: no manual steps. Back up, then follow the upgrade steps; agents follo
 
 - **Agent version on the Endpoints list.** A new Agent column shows each endpoint's agent version, sorts oldest first in version order (1.9 before 1.10), and marks an agent that is behind the current stable release. On a 1280px screen the IP column now appears from 1536px to make room.
 - **You can see which version you are running.** Every signed-in user sees the version beside their email. Super admins get a notice on every page when a newer release is out, with a link to the upgrade steps.
-- **Move two-factor authentication to a new phone yourself.** My account now lets you re-enrol your authenticator and regenerate your backup codes without an administrator. My account itself has a calmer layout and a more compact API key list.
+- **Move two-factor authentication to a new phone yourself.** My account now lets you re-enroll your authenticator and regenerate your backup codes without an administrator. My account itself has a calmer layout and a more compact API key list.
 - **Updates that are blocked by an open app ask instead of failing.** When an app update needs an app closed, the agent asks the user to close it and postpones; installers that are blocked wait rather than fail. The tray's progress notification stays on screen until the operation ends, names the app, and says what happened.
 - **Clearer Bastion status.** When a content source cannot be reached, the egress card and its tooltip say "source unavailable" rather than counting it as a permanent refusal, and after a Bastion restart they say "not checked yet".
-- **PostureRMM is in beta.** It is free for up to 50 endpoints, with every feature. Paid plans are not available yet. The licence page and documentation now say this and offer nothing for sale.
+- **PostureRMM is in beta.** It is free for up to 50 endpoints, with every feature. Paid plans are not available yet. The license page and documentation now say this and offer nothing for sale.
 - **Smaller fixes.** Each page request uses far less memory, bulk actions announce their result reliably to screen readers, rows on a live list flash once when their state changes even while the page loads other content, preflight re-runs pass on a near-full disk, and the release page keeps only the latest release.
 
 Upgrading: no manual steps. Back up, then follow the upgrade steps; agents follow through your upgrade policy.
@@ -787,10 +797,10 @@ Upgrading: no manual steps. Back up, then follow the upgrade steps; agents follo
 
 - **Agent version on the Endpoints list.** A new Agent column shows each endpoint's agent version, sorts oldest first in version order (1.9 before 1.10), and marks an agent that is behind the current stable release. On a 1280px screen the IP column now appears from 1536px to make room.
 - **You can see which version you are running.** Every signed-in user sees the version beside their email. Super admins get a notice on every page when a newer release is out, with a link to the upgrade steps.
-- **Move two-factor authentication to a new phone yourself.** My account now lets you re-enrol your authenticator and regenerate your backup codes without an administrator. My account itself has a calmer layout and a more compact API key list.
+- **Move two-factor authentication to a new phone yourself.** My account now lets you re-enroll your authenticator and regenerate your backup codes without an administrator. My account itself has a calmer layout and a more compact API key list.
 - **Updates that are blocked by an open app ask instead of failing.** When an app update needs an app closed, the agent asks the user to close it and postpones; installers that are blocked wait rather than fail. The tray's progress notification stays on screen until the operation ends, names the app, and says what happened.
 - **Clearer Bastion status.** When a content source cannot be reached, the egress card and its tooltip say "source unavailable" rather than counting it as a permanent refusal, and after a Bastion restart they say "not checked yet".
-- **PostureRMM is in beta.** It is free for up to 50 endpoints, with every feature. Paid plans are not available yet. The licence page and documentation now say this and offer nothing for sale.
+- **PostureRMM is in beta.** It is free for up to 50 endpoints, with every feature. Paid plans are not available yet. The license page and documentation now say this and offer nothing for sale.
 - **Smaller fixes.** Bulk actions announce their result reliably to screen readers, rows on a live list flash once when their state changes even while the page loads other content, preflight re-runs pass on a near-full disk, and the release page keeps only the latest release.
 
 Upgrading: no manual steps. Back up, then follow the upgrade steps; agents follow through your upgrade policy.

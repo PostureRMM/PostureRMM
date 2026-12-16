@@ -105,7 +105,7 @@
           "summary": "Installs an application on endpoints silently and removes one that is installed.",
           "windows": {
             "supported": true,
-            "note": "from the app catalogue with each vendor's installer, and removes a copy installed for a single user"
+            "note": "from the app catalog with each vendor's installer, and removes a copy installed for a single user"
           },
           "linux": {
             "supported": true,
@@ -180,6 +180,17 @@
           "id": "vulnerability_triage",
           "name": "Vulnerability triage",
           "summary": "Lists the vulnerabilities of the fleet or of one endpoint by risk, filtered by severity, exploitation or exposure, opens one with its evidence and the endpoints it affects, sends its fix to one endpoint or all, and exports the list as CSV or JSON.",
+          "windows": {
+            "supported": true
+          },
+          "linux": {
+            "supported": true
+          }
+        },
+        {
+          "id": "vulnerability_not_affected",
+          "name": "Not affected",
+          "summary": "Marks a vulnerability as not affecting one, several or every endpoint, with the reason you give, from its page, its drawer, an endpoint's Vulnerabilities tab or the Risk register. Those findings leave every count and score and stay closed through scans and app updates until you put them back, and both acts are in the audit log.",
           "windows": {
             "supported": true
           },
@@ -595,7 +606,7 @@
         {
           "id": "my_account",
           "name": "My account and preferences",
-          "summary": "Manages your own profile, password, two-factor sign-in and API keys, and your theme, time display, start page, sidebar and saved views.",
+          "summary": "Manages your own profile, password and two-factor sign-in, and your theme, time display, start page, sidebar and saved views.",
           "windows": {
             "supported": true
           },
@@ -612,7 +623,7 @@
         {
           "id": "endpoint_list",
           "name": "Endpoint list, groups and tags",
-          "summary": "Lists every enrolled endpoint with its posture, organises endpoints into static groups or dynamic groups that fill from a rule, and labels them with your own tags.",
+          "summary": "Lists every enrolled endpoint with its posture, organizes endpoints into static groups or dynamic groups that fill from a rule, and labels them with your own tags.",
           "windows": {
             "supported": true
           },
@@ -651,7 +662,7 @@
         {
           "id": "agent_management",
           "name": "Agent management",
-          "summary": "Upgrades the agent on an endpoint to a release the server serves, restarts it, retrieves its log or uninstalls it.",
+          "summary": "Upgrades the agent on one endpoint, or on every selected or matching endpoint from the Endpoints list, to a release the server serves, restarts it, retrieves its log or uninstalls it.",
           "windows": {
             "supported": true
           },
@@ -728,8 +739,8 @@
         },
         {
           "id": "api_reference",
-          "name": "API reference",
-          "summary": "Lists the operations of the integration API for scripts and other tools, and shows which are not documented yet.",
+          "name": "API keys and reference",
+          "summary": "Creates API keys with a role and a lifetime, lists and revokes them (counting the keys unused for 90 days), and lists the integration API's operations, showing which are not documented yet.",
           "windows": {
             "supported": true
           },
