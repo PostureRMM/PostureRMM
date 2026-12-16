@@ -2,7 +2,39 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.41.2"></a>
+
+## Version 1.41.2
+
+A bug-fix release: Restart Service works from the device page, and the Windows server setup works on a PC that already has the agent.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+Agents stay on their version until you upgrade them; the tray fixes below take effect once a device runs this version.
+
+### New
+
+- **Nothing new.** This release only fixes problems.
+
+### Fixed
+
+- **Restart Service said the service name was missing.** The device page now shows a box for each value a script needs and sends what you type. Deploy and runs on several endpoints have nowhere to type one, so they say what is missing instead of failing on every endpoint. The 1.41.1 notes said this was fixed; it was not.
+- **The Windows server setup failed on a PC that already had the agent.** It installs, and the last page shows the "Open PostureRMM in the browser" checkbox again.
+- **Running the same upgrade twice removed the version you could go back to.** A repeated upgrade keeps the previous version's images, so a restore still works offline.
+- **Narrator never read the device portal's messages.** It now speaks them, such as a scan starting, and says when a screen share starts. A short Windows notification tells everyone when a screen share ends.
+- **The device portal shortened version numbers.** An update to 3.0.24 no longer reads "to 3.0".
+
+### Security
+
+Nothing.
+
+### Worth knowing
+
+- **Agents have one new notification.** People see "Screen sharing has ended" when a share stops and the portal is not open in front.
 
 <a id="v1.41.1"></a>
 

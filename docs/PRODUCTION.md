@@ -809,7 +809,9 @@ it just replaced (backend, Bastion and, where a proxy container runs here, proxy
 room that gave back. The new version and the one it replaced stay, because `restore.sh` goes back to
 that one and a host with no route out cannot pull it again. It removes nothing else: never another
 vendor's image, never Postgres, never an image a container still uses. A failed upgrade removes
-nothing, and a failed removal never fails an upgrade.
+nothing, and a failed removal never fails an upgrade. Running the one-liner again on the version
+already installed, which is how an install is repaired, says "Repairing" and "Repaired." and
+removes no image, so the rollback from the upgrade before it is still there.
 
 ### Windows Server installs
 
