@@ -25,7 +25,7 @@ What PostureRMM does and on which endpoint OS, as of this release.
 | Feature | What it does | Windows | Linux |
 |---|---|---|---|
 | Software inventory | Lists the applications installed on each endpoint. | ✓ (with each application's own icon, read from the endpoint) | ✓ (dpkg, rpm and snap packages) |
-| Install and remove software | Installs an application on endpoints silently and removes one that is installed. | ✓ (from the app catalog with each vendor's installer, and removes a copy installed for a single user) | ✓ (any package in the distribution's own repositories, and removes the distribution package) |
+| Install and remove software | Installs an application on endpoints silently and removes one that is installed. Deployable opens on a grid of categories over the whole winget index, each with what is on the fleet and owed an update, and a search across every app. | ✓ (from the app catalog with each vendor's installer, and removes a copy installed for a single user) | ✓ (any package in the distribution's own repositories, and removes the distribution package) |
 | Startup items | Lists what starts with an endpoint and enables, disables or deletes an item. | ✓ | ✓ (services, cron at reboot and rc.local) |
 | Browser extensions | Lists the extensions in each user's Chrome, Edge and Firefox profiles and sets which extensions each browser may install or run, through the browser's own policy. | ✓ | ✓ |
 | Self-service | Lets a signed-in user update apps, request an app or apply safe fixes from the tray, where an administrator allows it. The Prevention page shows how far the PC is along each area and app of the standard it is scored on, with a Fix for each and one Fix all that applies only safe settings and restarts nothing. | ✓ | ✗ |

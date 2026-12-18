@@ -2,7 +2,55 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.43.1"></a>
+
+## Version 1.43.1
+
+Software opens on categories, a stuck installer says what it was waiting on, and many readings that misled now say what is true.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+Upgrade your agents too: the open-app handling, the disk-full notice, the clearer installer errors and naming a stuck installer's window need agents on 1.43.1.
+
+### New
+
+- **Browse deployable software by category.** Software → Deployable opens on a grid of categories (Browsers, Communication, Security, Developer tools and more), each with how many apps can deploy, how many are on your devices and how many have updates. A search across every app and an "On your fleet" summary sit above it.
+- **Remove an extra per-user copy of an app.** When an app is installed both for one user and for the whole machine, the per-user copy never gets updates. Its row now offers to remove it, as an ordinary change you confirm.
+- **A stuck installer says what it was waiting on.** When an install stops responding and is ended, the change names the window the installer was showing, such as a setup dialog asking a question.
+- **Restart a device when its update finishes, from the Update dialog.** When you install one update or a set of Linux packages from a device's pending updates and it needs a restart, the dialog now offers to restart the device once it finishes, after a short grace period. It is off unless you tick it. To restart after several Windows updates, deploy them together from Deploy.
+- **Restarts are labeled on a device's uptime bar.** Each mark on the bar now says "Restarted" with its date and time, a key under the bar names it, and the marks are easier to point at.
+- **Choose what "Using the most" shows.** The Performance page's list of top programs switches between CPU, Memory and Disk, and opens on Memory.
+- **Vulnerabilities only the vendor can fix say so.** When a vulnerable library ships inside an app and no newer version of that app exists yet, the finding says it is waiting on the app's vendor instead of offering a fix that cannot work.
+
+### Fixed
+
+- **An app installed both per user and machine-wide kept offering an update to the per-user copy that never took effect.** That copy is no longer sent updates; remove it instead. Microsoft Store apps are not affected.
+- **Devices whose Windows updates are all blocked by their license offered "Pending updates" as the fix.** The fix now names the license, such as "Needs a licensed edition" or "Needs ESU", and the pending list and its footer say the same.
+- **"Needs a licensed edition" appeared on updates an evaluation edition still accepts.** Only updates released after the edition's cutoff carry it now; an older update that cannot install yet says why, for example that it waits on a servicing stack update.
+- **A change kept saying "Reboot required" after the device restarted.** It now says when the device restarted, and Recent activity shows the restart at the time it happened.
+- **An open Microsoft Store app, like the new Teams, could be closed during an update without being asked, or not noticed as open.** It is closed only when you chose to close open apps, and it is always seen as open.
+- **Some apps installed without a product code were not checked for being open.** They are found by their exact name and handled like any other app.
+- **The disk-full notice could show a percentage and a free-space figure that did not match.** Both now come from the same reading.
+- **The agent window listed standards for apps the device does not have, and showed "All set" next to "0 of N".** It lists only installed apps, and "All set" appears only when everything is set.
+- **Agents kept trying, and failing, to upgrade to a release they could not verify.** The upgrade policy now skips such a release.
+- **Epic Games Launcher showed vulnerabilities that belong to a different product.** It is now matched only against its own versions.
+- **Failed changes stayed under Needs attention after a later attempt succeeded.** A failure is cleared once a later install of the same Linux packages or app succeeds on that device.
+- **A failed Windows installer said only "InstallFinalize failed".** The change now shows the installer's own error message.
+- **Evaluation editions of Windows Server 2016 said the updates they still accept were missing from the feed.** The feed now carries the last updates each such edition accepts, and the device says plainly that nothing newer will install until the edition is licensed. Windows 10 without extended security updates gets its own sentence.
+
+### Security
+
+Nothing.
+
+### Worth knowing
+
+- **Windows Server 2012 and 2012 R2 are not supported.** The agent installer now refuses them and says why: Microsoft no longer ships security fixes for them. Windows 10, Windows 11 and Windows Server 2016 or newer are supported.
+- **New vulnerabilities reach your console within the hour.** The content feed now picks up newly published CVEs and Linux distribution advisories every hour instead of overnight. Every install gets this through its feed connection, whatever its version.
+- **More apps become deployable on their own.** Each night the feed checks more apps from the full Windows Package Manager catalog (download, silent install switches, malware scan) and makes them deployable, starting with apps that have known vulnerabilities and no update offered yet.
 
 <a id="v1.42.0"></a>
 

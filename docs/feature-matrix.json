@@ -102,7 +102,7 @@
         {
           "id": "software_deployment",
           "name": "Install and remove software",
-          "summary": "Installs an application on endpoints silently and removes one that is installed.",
+          "summary": "Installs an application on endpoints silently and removes one that is installed. Deployable opens on a grid of categories over the whole winget index, each with what is on the fleet and owed an update, and a search across every app.",
           "windows": {
             "supported": true,
             "note": "from the app catalog with each vendor's installer, and removes a copy installed for a single user"
