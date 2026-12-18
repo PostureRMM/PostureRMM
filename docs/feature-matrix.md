@@ -9,14 +9,14 @@ What PostureRMM does and on which endpoint OS, as of this release.
 | Feature | What it does | Windows | Linux |
 |---|---|---|---|
 | Posture scores | Scores each endpoint and the fleet on three pillars, Prevention for hardening, Patching for vulnerabilities, patch speed and end-of-life software, and Performance for hardware health, capacity and stability, against targets and weights you set, and shows how each is moving. | ✓ | ✓ |
-| Risk register | Gathers what puts the fleet at risk into one worklist and records a risk you choose to accept. | ✓ | ✓ |
+| Risk register | Gathers what puts the fleet at risk into one worklist and records a risk you choose to accept, for one CVE or for one update on one endpoint from its Vulnerabilities tab, which covers only that update's own findings. | ✓ | ✓ |
 
 ## Patching
 
 | Feature | What it does | Windows | Linux |
 |---|---|---|---|
 | Operating system updates | Finds the operating system updates each endpoint is missing and installs them, online or from packages the server delivers, so endpoints with no internet access are patched too. | ✓ (Windows updates and SQL Server security updates, with Extended Security Updates status) | ✓ (apt on Debian and Ubuntu, dnf on Rocky, Alma and registered RHEL, with a preview of each change) |
-| Third-party application updates | Keeps the applications installed on each endpoint up to date, installing each update silently. | ✓ (each vendor's own installer, including per-user apps and MSIX packages) | ✓ (applications the distribution packages, through apt or dnf; a vendor's own repository is not used) |
+| Third-party application updates | Keeps the applications installed on each endpoint up to date, installing each update silently. | ✓ (each vendor's own installer, including per-user apps and MSIX packages, and a portable program winget installed (never one unzipped by hand), and Visual Studio Build Tools 2022 and 2026, which are updated but never first-installed) | ✓ (applications the distribution packages, through apt or dnf; a vendor's own repository is not used) |
 | Restart management | Shows which endpoints are waiting for a restart and restarts one on request with a grace period first, never unasked. | ✓ | ✓ |
 | Change history | Records every update, install and fix sent to endpoints with its outcome, shows an install's output as it runs and lets you stop it, and flags the changes that need an operator. | ✓ | ✓ |
 
@@ -28,7 +28,7 @@ What PostureRMM does and on which endpoint OS, as of this release.
 | Install and remove software | Installs an application on endpoints silently and removes one that is installed. | ✓ (from the app catalog with each vendor's installer, and removes a copy installed for a single user) | ✓ (any package in the distribution's own repositories, and removes the distribution package) |
 | Startup items | Lists what starts with an endpoint and enables, disables or deletes an item. | ✓ | ✓ (services, cron at reboot and rc.local) |
 | Browser extensions | Lists the extensions in each user's Chrome, Edge and Firefox profiles and sets which extensions each browser may install or run, through the browser's own policy. | ✓ | ✓ |
-| Self-service | Lets a signed-in user update apps, request an app or apply safe fixes from the tray, where an administrator allows it. | ✓ | ✗ |
+| Self-service | Lets a signed-in user update apps, request an app or apply safe fixes from the tray, where an administrator allows it. The Prevention page shows how far the PC is along each area and app of the standard it is scored on, with a Fix for each and one Fix all that applies only safe settings and restarts nothing. | ✓ | ✗ |
 
 ## Vulnerabilities
 
@@ -60,13 +60,13 @@ What PostureRMM does and on which endpoint OS, as of this release.
 | Remote desktop | Opens a remote desktop session to an endpoint in the browser, signing in with a stored credential if you choose. | ✓ | ✗ |
 | Screen share and screenshots | Shows a technician the signed-in user's screen, for helping at their desk, or captures it as one image. | ✓ | ✗ |
 | Remote terminal | Opens a shell on an endpoint in the browser. | ✓ (PowerShell, PowerShell 7 and Command Prompt) | ✓ (Bash and sh) |
-| Remote file manager | Lists the folders and files on an endpoint, sends a file to it and fetches one from it. | ✓ | ✓ (uploads and downloads are limited to the agent's own folders for them) |
+| Remote file manager | Lists the folders and files on an endpoint, sends a file into any folder on it and fetches one from any folder. | ✓ | ✓ |
 
 ## Monitoring & alerts
 
 | Feature | What it does | Windows | Linux |
 |---|---|---|---|
-| Performance monitoring | Reports CPU, memory, disk and network readings from each endpoint and shows them live. | ✓ | ✓ |
+| Performance monitoring | Reports CPU, memory, disk and network readings from each endpoint and shows them live. Click a spike to see which programs were using the most processor, memory or disk, kept by name only for 30 days. | ✓ | ✓ |
 | Processes and services | Lists the running processes and open network connections on an endpoint and stops a process, and lists services, starts, stops or restarts one and changes how it starts. | ✓ (also sets what happens when a service fails) | ✓ (systemd units) |
 | Event logs | Reads an endpoint's event logs. | ✓ | ✓ (the systemd journal) |
 | Hardware health | Reports the health of each physical disk, CPU temperature and thermal throttling, and a battery's capacity, charge cycles and power state. | ✓ | ✓ (disk health needs smartctl; servers report no battery) |
@@ -99,13 +99,13 @@ What PostureRMM does and on which endpoint OS, as of this release.
 | Deploy certificates | Installs a trusted certificate on an endpoint or removes it. | ✓ (root and intermediate stores) | ✓ (root certificates, on Debian and Red Hat family hosts) |
 | Users and roles | Controls who can sign in to an organization and with which role. | ✓ | ✓ |
 | Single sign-on and directories | Lets people sign in through single sign-on or a directory, and adds and removes their accounts from it. | ✓ | ✓ |
-| My account and preferences | Manages your own profile, password and two-factor sign-in, and your theme, time display, start page, sidebar and saved views. | ✓ | ✓ |
+| My account and preferences | Manages your own profile, password and two-factor sign-in, and your theme, table row height, time display, start page, sidebar and saved views. | ✓ | ✓ |
 
 ## Devices & inventory
 
 | Feature | What it does | Windows | Linux |
 |---|---|---|---|
-| Endpoint list, groups and tags | Lists every enrolled endpoint with its posture, organizes endpoints into static groups or dynamic groups that fill from a rule, and labels them with your own tags. | ✓ | ✓ |
+| Endpoint list, groups and tags | Lists every enrolled endpoint with its posture, organizes endpoints into static groups or dynamic groups that fill from a rule, labels them with your own tags, and leaves an endpoint you must keep out of scores and reports for a reason and a review date, with its Excluded tag, a count on every page that drops it, and a note beside the trend when an exclusion moved it. | ✓ | ✓ |
 | Hardware inventory | Reports each endpoint's hardware, when it last started and its timezone, so scheduled work runs in its local time. | ✓ | ✓ |
 | Custom properties | Reads a value from an endpoint, such as a file version, registry value, environment variable or WMI query, and shows it on the device. | ✓ | ✗ |
 
@@ -117,7 +117,7 @@ What PostureRMM does and on which endpoint OS, as of this release.
 | Tamper protection | Refuses attempts to stop, delete or uninstall the agent without a password. | ✓ | ✗ |
 | Secure agent connection | Signs every request, instruction and remote session frame between agent and server, and has the agent prove its identity when it opens a live connection. | ✓ | ✓ |
 | Proxy assignments | Gives endpoints a primary and a secondary proxy, or lets each agent use the fastest, moves on its own when an address stops working, trusts only a proxy list it was sent signed, and shows on the device page which address it is on, why, and the last stretch it could reach none. | ✓ | ✓ |
-| Tray app for users | Shows a signed-in user their device's posture, maintenance notices and your branding, and the notifications you send, with action buttons if you add them. | ✓ | ✗ |
+| Tray app for users | Shows a signed-in user their device's posture, maintenance notices and your branding, the notifications you send (with action buttons if you add them) and, unless you turn them off, performance warnings such as a nearly full disk. | ✓ | ✗ |
 | Organizations | Splits one install into isolated workspaces for your teams or customers, each with its own defaults, starting with the time zone new schedules use. | ✓ | ✓ |
 | Install settings | Holds the license, data retention, certificate trust, brand and PSA connection for the whole install. | ✓ | ✓ |
 | API keys and reference | Creates API keys with a role and a lifetime, lists and revokes them (counting the keys unused for 90 days), and lists the integration API's operations, showing which are not documented yet. | ✓ | ✓ |

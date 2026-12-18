@@ -2,7 +2,57 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.42.0"></a>
+
+## Version 1.42.0
+
+Every change now shows what ran and how far it got, deploying is one page, and far more vulnerable software gets an update.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+Upgrade your agents too: the agent window's warnings and safe fixes, file transfers to any folder, winget command-line tools, download progress, the live Linux package count, closing an open app and the programs behind a Performance spike need agents on 1.42.0.
+
+### New
+
+- **Live progress for every change.** Open a change to see one bar and a table of what ran: each app, fix, script or restart with its own progress, and the version it went from and to. A download says how many MB of how many are done. Linux changes show each server on its own row. A postponed update says which app was open and offers Retry.
+- **One page to deploy.** Deploy is a list of what will be installed, with Who, When and Options above it. Each row names the app, its old and new version and the vulnerability it fixes.
+- **Choose what happens when an app is open.** Let its installer handle it, close the app after a five-minute warning, or skip that device.
+- **Act on several rows at once, on every table.** Every table whose rows have an action has checkboxes, a device's vulnerabilities and software included. One answer names any row that was refused.
+- **Accept the risk of one update, or leave a device out of the numbers.** Accepting an update on a device takes only its own vulnerabilities off the worklist; the Risk register's Accepted tab lists each one with Reopen, and the vulnerabilities list filters Open or Accepted. A machine that must stay on, like an old server, can be excluded from scores and reports with a reason and a review date. It stays monitored and patched, and every page that leaves it out says so.
+- **A new Performance page on each device.** Four large charts for CPU, memory, every drive and network traffic, with storage, restarts and drive health below, refreshed each minute. Click a spike to see which programs were using the most.
+- **The agent window tells people what to do.** It warns of a serious problem, such as a full drive or a failing disk, with one notification and a button that opens the right Windows page. Where you turn on End-user hardening, it lists your security standard by area, with one button to apply every safe fix.
+- **PostureRMM Recommended covers your apps.** 68 safe settings for Edge, Chrome, Firefox, Microsoft 365 Apps, Defender and Acrobat join it. A person using the app won't notice them, and app settings count only on devices that have the app.
+
+### Fixed
+
+- **"Not yet offered" hid a missing license.** Windows 10 without extended security updates and evaluation editions of Server 2016 now say which license the fix needs.
+- **An update could not be sent, with no reason.** The row says why, and links to the vendor's download when you have to do it by hand.
+- **Installs on Red Hat servers waited forever.** A registered server installs through its own repositories at once; an unregistered one says it needs a subscription.
+- **A vulnerable library said "No fix available" when updating its app fixes it.** It now offers that app's update.
+- **Revo Uninstaller, BCUninstaller and winget command-line tools never got an update.** They do now, including FFmpeg, ripgrep and jq when winget installed them.
+- **Visual Studio Build Tools 2022 and 2026 now update.** The 2017 and 2019 versions say what to do instead.
+- **One open app stopped the other updates on that device.** Now only that app waits, and you can retry it by itself.
+- **A device's software list could stay on the old version after two updates.** It refreshes after each one.
+- **Opening the notifications' open CVEs drew a second sidebar inside the page.** The link opens the list.
+- **One vulnerability no endpoint needed blocked a whole deployment.** You can take it out and deploy the rest.
+- **A script that asks for a value failed when a monitor ran it.** A monitor no longer accepts such a script.
+- **A device's Prevention, Patching and Performance tabs opened on score panels.** They open on the list of what to fix.
+
+### Security
+
+This release includes security hardening. All installs before 1.42.0 should upgrade.
+
+### Worth knowing
+
+- **File transfers reach any folder.** The file browser uploads to the folder you are looking at and downloads any file in it. To keep a device to its two transfer folders, set `downloads_any_folder = false` and `uploads_any_folder = false` in the agent's configuration file. A device whose local policy refuses scripts, the terminal or remediation already keeps to them. The older `allow_arbitrary_*` settings are no longer read.
+- **Prevention scores move.** PostureRMM Recommended gains the app settings above and drops a few settings people noticed or that wait on the cloud, so expect the Prevention score to change after the first content sync. Each dropped setting is still measured under its STIG or Microsoft baseline.
+- **The audit log moved to Settings, under This install.** Its address is the same.
+- **Compact rows is one setting for all tables, in the account menu.** A choice saved for a single table is gone.
+- **The sidebar is regrouped.** Reports sits with the dashboard, and changes and automation sit with alerts under Operate.
 
 <a id="v1.41.2"></a>
 

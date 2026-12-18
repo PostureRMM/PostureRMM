@@ -141,11 +141,11 @@ Every screen is the product running against a demo fleet of 25 endpoints: made-u
 
 <br/>
 
-**5,069 atomic compliance checks**, imported from upstream DISA SCAP/XCCDF, the Microsoft Security Compliance Toolkit and ComplianceAsCode by dedicated importers, not hand-transcribed, alongside PostureRMM's own hardening checks.
+**5,070 atomic compliance checks**, imported from upstream DISA SCAP/XCCDF, the Microsoft Security Compliance Toolkit and ComplianceAsCode by dedicated importers, not hand-transcribed, alongside PostureRMM's own hardening checks.
 
 | Platform | Checks |
 |---|---|
-| Windows 11 · 10 | 618 · 560 |
+| Windows 11 · 10 | 618 · 561 |
 | Windows Server 2022 · 2019 · 2016 · 2025 | 460 · 455 · 340 · 497 |
 | Microsoft 365 Apps · Edge · Chrome · Firefox · Acrobat Reader · Acrobat Pro | 325 · 79 · 39 · 26 · 23 · 22 |
 | Defender Antivirus | 43 |

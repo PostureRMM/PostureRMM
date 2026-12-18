@@ -18,7 +18,7 @@
         {
           "id": "risk_register",
           "name": "Risk register",
-          "summary": "Gathers what puts the fleet at risk into one worklist and records a risk you choose to accept.",
+          "summary": "Gathers what puts the fleet at risk into one worklist and records a risk you choose to accept, for one CVE or for one update on one endpoint from its Vulnerabilities tab, which covers only that update's own findings.",
           "windows": {
             "supported": true
           },
@@ -51,7 +51,7 @@
           "summary": "Keeps the applications installed on each endpoint up to date, installing each update silently.",
           "windows": {
             "supported": true,
-            "note": "each vendor's own installer, including per-user apps and MSIX packages"
+            "note": "each vendor's own installer, including per-user apps and MSIX packages, and a portable program winget installed (never one unzipped by hand), and Visual Studio Build Tools 2022 and 2026, which are updated but never first-installed"
           },
           "linux": {
             "supported": true,
@@ -138,7 +138,7 @@
         {
           "id": "self_service",
           "name": "Self-service",
-          "summary": "Lets a signed-in user update apps, request an app or apply safe fixes from the tray, where an administrator allows it.",
+          "summary": "Lets a signed-in user update apps, request an app or apply safe fixes from the tray, where an administrator allows it. The Prevention page shows how far the PC is along each area and app of the standard it is scored on, with a Fix for each and one Fix all that applies only safe settings and restarts nothing.",
           "windows": {
             "supported": true
           },
@@ -359,13 +359,12 @@
         {
           "id": "file_manager",
           "name": "Remote file manager",
-          "summary": "Lists the folders and files on an endpoint, sends a file to it and fetches one from it.",
+          "summary": "Lists the folders and files on an endpoint, sends a file into any folder on it and fetches one from any folder.",
           "windows": {
             "supported": true
           },
           "linux": {
-            "supported": true,
-            "note": "uploads and downloads are limited to the agent's own folders for them"
+            "supported": true
           }
         }
       ]
@@ -377,7 +376,7 @@
         {
           "id": "performance",
           "name": "Performance monitoring",
-          "summary": "Reports CPU, memory, disk and network readings from each endpoint and shows them live.",
+          "summary": "Reports CPU, memory, disk and network readings from each endpoint and shows them live. Click a spike to see which programs were using the most processor, memory or disk, kept by name only for 30 days.",
           "windows": {
             "supported": true
           },
@@ -606,7 +605,7 @@
         {
           "id": "my_account",
           "name": "My account and preferences",
-          "summary": "Manages your own profile, password and two-factor sign-in, and your theme, time display, start page, sidebar and saved views.",
+          "summary": "Manages your own profile, password and two-factor sign-in, and your theme, table row height, time display, start page, sidebar and saved views.",
           "windows": {
             "supported": true
           },
@@ -623,7 +622,7 @@
         {
           "id": "endpoint_list",
           "name": "Endpoint list, groups and tags",
-          "summary": "Lists every enrolled endpoint with its posture, organizes endpoints into static groups or dynamic groups that fill from a rule, and labels them with your own tags.",
+          "summary": "Lists every enrolled endpoint with its posture, organizes endpoints into static groups or dynamic groups that fill from a rule, labels them with your own tags, and leaves an endpoint you must keep out of scores and reports for a reason and a review date, with its Excluded tag, a count on every page that drops it, and a note beside the trend when an exclusion moved it.",
           "windows": {
             "supported": true
           },
@@ -707,7 +706,7 @@
         {
           "id": "tray_companion",
           "name": "Tray app for users",
-          "summary": "Shows a signed-in user their device's posture, maintenance notices and your branding, and the notifications you send, with action buttons if you add them.",
+          "summary": "Shows a signed-in user their device's posture, maintenance notices and your branding, the notifications you send (with action buttons if you add them) and, unless you turn them off, performance warnings such as a nearly full disk.",
           "windows": {
             "supported": true
           },

@@ -717,6 +717,20 @@ Use "Uninstall agent" on the device in the console instead, which removes only t
 | Effect | The agent refuses at the point of execution, from the next use, with no restart. From the next check-in the console stops offering it (Run script, the terminal, Fix, Apply all safe fixes) and says the endpoint's local policy refuses it | Same |
 | Allowing again | `0`, `false`, `no`, `off` or blank. Any other value in any of those places refuses, and so does one the agent cannot read | Same |
 
+**Files.** An agent moves files to and from any folder on the endpoint, and the Files card on the Remote tab opens at the top of the system drive (`C:\`, or `/`). An endpoint that refuses scripts, the remote terminal or remediation keeps both directions to its two transfer folders (`C:\ProgramData\PostureRMM\transfer\downloads` and `…\uploads` on Windows, `/var/lib/posturermm/downloads` and `/uploads` on Linux), whatever its configuration says, because writing a file as SYSTEM or root runs code. The card then shows Download and Upload disabled outside those folders, says which refusal keeps it there, and has a button for each folder.
+
+### Keeping one device to its transfer folders
+
+To stop a device moving files outside its two transfer folders without refusing anything else, set either or both switches in the agent's config file (`C:\ProgramData\PostureRMM\posturermm-agent.toml`, or `/etc/posturermm/posturermm-agent.toml`) under `[remote_access]`, then restart the agent service:
+
+```toml
+[remote_access]
+downloads_any_folder = false
+uploads_any_folder = false
+```
+
+Both default to `true`. The agent stops reporting `feature:transfer_any_folder` while either is `false`, and the card for that device reads "This device only moves files through its own transfer folders", with Download and Upload disabled outside them. The older `allow_arbitrary_downloads` and `allow_arbitrary_uploads` keys are no longer read: every Windows install before this release shipped them set to `false`, and an upgrade does not replace the config file, so honouring them would have kept the limit on every existing device. Every transfer outside the two folders writes an audit line to the agent's log, and the console records each in Activity as before.
+
 ### Changing the agent's backend URL
 
 The agent reads `ServerUrl` at boot from
@@ -1122,7 +1136,7 @@ at **2 years**.
 
 ### Forwarding the audit log
 
-Audit log → Forwarding (SuperAdmin) sends every audit row to one
+Settings → Audit log, on its Forwarding tab (SuperAdmin), sends every audit row to one
 syslog receiver: RFC 5424 over TLS, RFC 5425 octet-counted framing, standard port
 6514. Rows go in order and queue while the receiver is down. Each is one JSON
 object (facility 13, severity notice, APP-NAME `posturermm`, MSGID the action):
