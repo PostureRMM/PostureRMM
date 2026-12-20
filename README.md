@@ -141,7 +141,7 @@ Every screen is the product running against a demo fleet of 25 endpoints: made-u
 
 <br/>
 
-**5,070 atomic compliance checks**, imported from upstream DISA SCAP/XCCDF, the Microsoft Security Compliance Toolkit and ComplianceAsCode by dedicated importers, not hand-transcribed, alongside PostureRMM's own hardening checks.
+**5,073 atomic compliance checks**, imported from upstream DISA SCAP/XCCDF, the Microsoft Security Compliance Toolkit and ComplianceAsCode by dedicated importers, not hand-transcribed, alongside PostureRMM's own hardening checks.
 
 | Platform | Checks |
 |---|---|
@@ -150,9 +150,9 @@ Every screen is the product running against a demo fleet of 25 endpoints: made-u
 | Microsoft 365 Apps · Edge · Chrome · Firefox · Acrobat Reader · Acrobat Pro | 325 · 79 · 39 · 26 · 23 · 22 |
 | Defender Antivirus | 43 |
 | Defender Firewall | 20 |
-| Ubuntu 22.04 · 24.04 · 26.04 | 103 · 103 · 65 |
+| Ubuntu 22.04 · 24.04 · 26.04 | 103 · 103 · 67 |
 | Debian 12 · 13 | 208 · 208 |
-| RHEL 9 · 10 (and Rocky, AlmaLinux) | 403 · 472 |
+| RHEL 9 · 10 (and Rocky, AlmaLinux) | 403 · 473 |
 
 The ACSC Essential Eight, Cyber Essentials v3.3, ISO/IEC 27001:2022 Annex A, NIST SP 800-53 Rev 5.2.0, CMMC Levels 1 and 2, the HIPAA Security Rule, PCI DSS v4.0.1 and the SOC 2 common criteria are coverage lenses that list every requirement, report what is measured, name who holds the evidence for the rest, and never claim a level or certification. Checks and posture rules are YAML, not code: you can read them, and so can your auditor.
 

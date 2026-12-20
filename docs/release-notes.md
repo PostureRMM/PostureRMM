@@ -2,7 +2,47 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.44.0"></a>
+
+## Version 1.44.0
+
+Scores that tell the truth, Linux hardening you can finish from the console, and device pages that say each thing once.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+### New
+
+- **Audit and password-quality prerequisites on Linux.** Every Linux baseline now checks that the audit subsystem and the password-quality module are installed, and Fix all safe installs them from the PostureRMM package repository, so an offline install can satisfy them. The audit-rule checks that depend on them say "Blocked by" and link the one check to fix.
+- **Missing patches automations update Linux packages.** A Missing patches rule now installs pending package updates on Linux endpoints too.
+- **Upcoming Critical CVEs on the device Patching card.** The card names the Critical CVEs still inside their waiting window, and the count opens exactly those CVEs.
+- **Performance readings carry their rule's verdict.** On the device Performance tab, a drive, the uptime, the clock and memory are colored and worded by the rule that judges them, and link to it. The tab's headline is the Performance score.
+- **Crash counts open the matching events.** The crash drawer splits its count by kind and opens Live › Event logs filtered to the same event IDs and the same 14 days.
+- **One restart for several updates.** Several updates that each ask for a restart deploy together and restart once.
+
+### Fixed
+
+- **A score read 100 or "Full marks" while findings were open.** Below full, every score and benchmark pass rate now reads 99 at most.
+- **A Linux kernel looked behind after it was installed.** A kernel installed above the running one now reads "Installed, waiting for restart" and no longer counts as missing anywhere.
+- **Fix guidance showed every operating system's steps.** A device shows only the steps for its own OS; fleet views show the steps for the systems that fail the rule, labeled.
+- **The device Benchmarks card could hide the scored baseline.** PostureRMM Recommended is always the first row, with the Prevention score, and each check counts the benchmarks it belongs to.
+- **Audit-rule fixes failed on some RHEL-family hosts.** Audit rules are read and written the way the host's own rule loader builds them.
+- **Some Linux hardening checks failed on a value stricter than required.** Settings where a higher value is stricter now pass at or above the required value.
+- **An unscored rule appeared as a finding.** Rules that are only observed leave the device's What's wrong list unless PostureRMM can fix them.
+- **Several dialogs and drawers said the same thing twice.** Activity, Run action and the update dialog say each fact once, name what actually happens on that OS, and confirm titles are questions.
+- **The "Using the most" panel could lose your sort or log an error** when you clicked quickly on the Performance charts.
+
+### Security
+
+Nothing.
+
+### Worth knowing
+
+- **Bulk fixes have a new name.** "Remediate all safe fixes" is now "Fix all safe", matching its button; existing history is renamed on upgrade.
+- **Some compliance profile titles changed.** Ubuntu titles end "LTS" and RHEL titles end "family" everywhere, so a saved search or report filter on an old title may need updating.
 
 <a id="v1.43.1"></a>
 
