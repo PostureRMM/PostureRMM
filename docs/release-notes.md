@@ -2,7 +2,50 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.45.0](#v1.45.0) · [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.45.0"></a>
+
+## Version 1.45.0
+
+Segmented and airgapped networks are now a simple setup: a Bastion that brings its own HTTPS, and endpoints that enroll through a proxy.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+No manual steps, unless your Bastion runs on its own host: see Worth knowing.
+
+### New
+
+- **A Bastion in a DMZ serves HTTPS itself.** It mints its own certificate on first start and logs a fingerprint; paste that fingerprint into the server's settings and the connection is verified. There is no reverse proxy to run and no certificate to buy. The Windows Bastion-only setup asks for the same name.
+- **Enroll endpoints that can only reach a proxy.** Add endpoints has a new "Connect through" choice. Pick a proxy, and the install command fetches the script and the agent from that proxy and points the agent at it.
+- **Edge proxies set up in one pass.** Create proxy asks for Segment or Edge first, then only for what that mode needs, including whether new endpoints may enroll through it. The proxy's drawer says exactly what is still missing.
+- **The device page names its proxy.** An endpoint that connects through a proxy shows which one, linked to the proxy's details.
+- **A Change is one card with a timeline.** Every Change, for one endpoint or many, shows each endpoint's steps on a shared time axis, so a straggler stands out. Canary rollouts keep their own page.
+- **Linux software shows whether it is current.** Installed packages are compared with the newest build in their distribution's repositories and read "Current", "Newer build in repo" or "Update ready". Red Hat Enterprise Linux packages still read "Not assessed".
+- **Smaller downloads for DMZ hosts.** The offline bundle now also carries the Bastion image and the proxy image as separate files, so a DMZ host loads only the one it needs.
+
+### Fixed
+
+- **An offline install ignored the commands the sign-in page showed.** A fresh offline install now lives in `/opt/posturermm`, like an online one, so the commands work as printed. Offline installs already running from a bundle folder are upgraded where they are.
+- **An offline install could finish with no agent to hand out.** If the server cannot read the extracted bundle, the installer now stops and prints the command that fixes it.
+- **Windows endpoints behind a proxy could not scan for updates offline.** The Windows Update catalog and other downloads now work through the proxy's address.
+- **Save was out of reach in tall dialogs on small screens.** Every dialog scrolls, and its buttons stay in view.
+- **The first-run Organization name was a string of random characters.** It now suggests the host's name.
+- **"Last successful feed check" read "never" during a long first sync.** It now shows that content is arriving and that the first sync has not finished.
+- **Endpoints waiting for approval filled their log with errors.** The agent logs one line saying it is waiting, and the install script names the page where you admit it.
+- **Read-only roles were offered buttons that led to an error.** Helpdesk and Auditor now see the automation buttons grayed out, with the reason.
+- **Dashboard panels and page headers did not line up.** The two trend panels share one layout, the "Target 85" label no longer collides with the trend line, and the Prevention, Patching and Performance pages keep the same header height.
+
+### Security
+
+Nothing.
+
+### Worth knowing
+
+- **A Bastion on its own host now needs a TLS hostname.** Before starting the new `docker-compose.bastion.yml`, set `POSTURERMM_SERVER__TLS_HOSTNAME` in its `.env`, then set the server's Bastion URL to `https://` and add the fingerprint as `POSTURERMM_BASTION__CA_PIN`. The steps are under [Bastion in a DMZ](https://github.com/PostureRMM/PostureRMM/blob/main/docs/PRODUCTION.md#bastion-in-a-dmz). A Bastion on the same host as the server needs no change.
+- **A proxy opens one more port.** The new `docker-compose.proxy.yml` publishes 8080, which serves only the install script and the agent packages. Open it to endpoints that install through the proxy.
 
 <a id="v1.44.0"></a>
 

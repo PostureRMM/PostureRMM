@@ -104,10 +104,10 @@ First boot writes the generated `admin@localhost` password to a 0600 file and ne
 password with the URL, so you can log in at `https://<host>/` straight away. Only a terminal is shown
 the value: run from CI or a config-management tool, whose output is logged, it prints this command
 instead, which works at any time and from any folder (an install made with `--dir` has its own
-folder in place of `/opt/posturermm`):
+folder in place of `/opt/posturermm`). Run it as root, or with `sudo` in front:
 
 ```bash
-sudo docker compose -f /opt/posturermm/docker-compose.yml exec backend cat /app/data/bootstrap-admin-password
+docker compose -f /opt/posturermm/docker-compose.yml exec backend cat /app/data/bootstrap-admin-password
 ```
 
 Until you change that password, the sign-in page says **First sign-in on this server** and shows the
@@ -146,13 +146,13 @@ SHA-256 against the value printed on the page before it runs. See
 [PRODUCTION.md](PRODUCTION.md#tls-and-agent-trust).
 
 These commands carry no install key, so the endpoint arrives in the approval queue rather than
-straight into the fleet; the installer's last lines say so and point at **Approvals**. Admit it from the same screen — or from **Approvals** under
+straight into the fleet; the installer's last lines say so and point at **Arrivals** on **Endpoints → Enrollment → Add endpoints**. Admit it from the same screen — or from **Approvals** under
 **Endpoints → Enrollment** — and its first compliance scan finishes a few
 minutes later. Bringing up a rack? Under **Arrivals**, choose how long and press **Admit** to
 admit new devices automatically for that stretch (15 minutes to 24 hours); it closes itself, or
 press **Close now**.
 
-To do the same without the web UI, use an API key with the Admin role (when you create it through the API, send `"role": "admin"`; a key made without a role is read-only):
+To do the same without the web UI, use an API key. On a fresh install the only account is the super admin, which belongs to no group, and a key reaches only its owner's groups: an Admin key made by that account is refused when it places an endpoint in a group or acts on one. Create the key as **Super admin** (through the API, send `"role": "super_admin"`; a key made without a role is read-only), or add your account to a group first and then make an Admin key. [Letting an AI client make changes](mcp.md#letting-an-ai-client-make-changes) explains the rule:
 `GET /api/v1/enrollment-requests` lists the waiting endpoints,
 `POST /api/v1/enrollment-requests/<id>/approve` admits one (send `{}`, or a `group_id` and
 `tag_ids` to place it), and `DELETE /api/v1/enrollment-requests/<id>` discards it. **Settings → API
@@ -169,7 +169,10 @@ cd posturermm-offline-vX.Y.Z
 ./install.sh
 ```
 
-The bundle carries the PostureRMM images, the agent installers and the Compose plugin Podman needs.
+The bundle carries the PostureRMM images, the agent installers and the Compose plugin Podman needs. It
+also holds `bastion-image.tar` and `proxy-image.tar`, one image each, for a Bastion or proxy on a host of
+its own ([Bastion in a DMZ](PRODUCTION.md#bastion-in-a-dmz), [Proxy container](PRODUCTION.md#proxy-container));
+`install.sh` does not use them.
 It does not carry a container runtime, so what the host needs first depends on its OS family:
 
 - **RHEL, Rocky Linux and AlmaLinux:** nothing. Run `sudo ./install.sh`. A host with no runtime is
@@ -183,12 +186,16 @@ It does not carry a container runtime, so what the host needs first depends on i
 `install.sh` checks the runtime and Compose first, and stops with the fix if either is missing, before
 it loads anything.
 
-Same stack, with `docker load` in front of the pull. `install.sh` loads the bundled images, puts
-the agent installer in place, says which versions it put there, and then runs `preflight.sh`, the same
-script the online quickstart runs, which checks the host, generates the database password and starts
-the stack. The agent installer travels inside the bundle, so first enrollment works with no internet at
-any point. To upgrade it later, run the newer bundle's `install.sh` the same way: see
-[Offline bundle](#offline-bundle) under Upgrade.
+Same stack, with `docker load` in front of the pull. `install.sh` loads the bundled images, copies
+the compose file and scripts into `/opt/posturermm`, the folder the online install uses (`--dir <folder>`
+picks another), puts the agent installer in place, says which versions it put there, and then runs
+`preflight.sh` there, the same script the online quickstart runs, which checks the host, generates the
+database password and starts the stack. The install lives in `/opt/posturermm` and the stack is named
+the same as an online one, so every command in this guide and on the sign-in page works as written. The
+extracted bundle folder was only the carrier: once the stack is up you can delete it. The agent
+installer travels inside the bundle, so first enrollment works with no internet at any point. To
+upgrade it later, run the newer bundle's `install.sh` the same way: see [Offline bundle](#offline-bundle)
+under Upgrade.
 
 ## Upgrade
 
@@ -245,7 +252,7 @@ sudo ./install.sh
 It makes the same upgrade as the online command, with the images loaded from the bundle and nothing
 downloaded. It finds the install from the running stack, so the folder you run it in does not
 matter, and it never starts a second stack beside the first: the install keeps its folder, Compose
-project and database volume. It stops before changing anything when the bundle is older than what is
+project and database volume (an install an earlier bundle started from its own folder is upgraded there). It stops before changing anything when the bundle is older than what is
 installed (migrations cannot be undone) and when the [backup](PRODUCTION.md#backup--restore) it takes
 first fails. Then it loads the images, puts the new agent installers in place, starts the new version,
 waits until it is ready and prints the version before and after and the backup folder. If the new

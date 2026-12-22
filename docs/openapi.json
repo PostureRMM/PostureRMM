@@ -3,7 +3,7 @@
   "info": {
     "title": "PostureRMM Integration API",
     "description": "Access to a PostureRMM install, for scripts and integrations: reads, and the writes that pass the same server-side gates as the web UI.\n\nWithin v1 a release may only add: an operation, an optional input, a response field or an enum value. Clients ignore fields they do not know and treat an enum value they do not know as unknown. Lists answer in a `{data, pagination}` envelope; `page` is 1-indexed and `per_page` is clamped to 1-100. The fleet-wide lists (`GET /compliance-results`, `GET /vulnerabilities`) page by `cursor` instead: pass `pagination.next_cursor` back until it is `null`; `per_page` is 1-1000 and there is no total. Every error is `{error, message, details?}`.",
-    "version": "1.44.0"
+    "version": "1.45.0"
   },
   "paths": {
     "/api/v1/admin/bastion/cache-policy": {
@@ -29686,7 +29686,7 @@
           "proxies"
         ],
         "summary": "Create a proxy",
-        "description": "Admin or super admin. The response carries the secret, shown once: put it with the id and `backend_ca_pin` in the proxy's environment. Audited without the secret.",
+        "description": "Admin or super admin. The response carries the secret, shown once: put it with the id and `backend_ca_pin` in the proxy's environment. An `edge` proxy takes `agent_url`, gets no `backend_ca_pin`, and needs `tls_hostname` instead. Audited without the secret.",
         "operationId": "create_proxy",
         "requestBody": {
           "content": {
@@ -29710,7 +29710,7 @@
             }
           },
           "400": {
-            "description": "`name` is empty or longer than 255 characters",
+            "description": "`name` is empty or longer than 255 characters, or `agent_url` is missing or not `https` for an edge proxy, or given for a segment proxy",
             "content": {
               "application/json": {
                 "schema": {
@@ -42447,10 +42447,28 @@
           "name"
         ],
         "properties": {
+          "agent_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Edge only, required for it: the address agents dial, e.g. `https://proxy.example.com:8443`.\nIts host is the proxy's certificate name. Setting the mode later needs no `secret`."
+          },
           "description": {
             "type": [
               "string",
               "null"
+            ]
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProxyModeKind",
+                "description": "`segment` (the default) or `edge`."
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "name": {
@@ -51740,7 +51758,8 @@
         "required": [
           "proxy",
           "secret",
-          "backend_ca_pin"
+          "backend_ca_pin",
+          "tls_hostname"
         ],
         "properties": {
           "backend_ca_pin": {
@@ -51748,7 +51767,7 @@
               "string",
               "null"
             ],
-            "description": "The server's CA fingerprint, for `POSTURERMM_PROXY_BACKEND_CA_PIN` in the proxy's\nenvironment. Null when the proxy already trusts the certificate, so no pin is needed."
+            "description": "The server's CA fingerprint, for `POSTURERMM_PROXY_BACKEND_CA_PIN` in the proxy's\nenvironment. Null when the proxy already trusts the certificate, so no pin is needed, and\nalways null for an edge proxy, which is given no server address or pin."
           },
           "proxy": {
             "$ref": "#/components/schemas/ProxyResponse"
@@ -51756,6 +51775,13 @@
           "secret": {
             "type": "string",
             "description": "The proxy's secret, 64 hex characters. **Shown only in this response**:\nstore it now. The proxy sends it with its id on every heartbeat."
+          },
+          "tls_hostname": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An edge proxy's `POSTURERMM_PROXY_TLS_HOSTNAME`: the host of its `agent_url`. Null for a\nsegment proxy."
           }
         }
       },

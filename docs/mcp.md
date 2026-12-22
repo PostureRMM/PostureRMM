@@ -151,10 +151,11 @@ role cannot make an Auditor key), so the request is refused with 422 until you n
 
 **A write-enabled key reaches only its owner's groups.** An Admin or Operator
 key may change only machines in the groups its owner is assigned to. An owner
-with no groups, even a SuperAdmin who made an Admin key, gets a key that is
+with no groups, even a super admin who made an Admin key, gets a key that is
 refused every change, and the refusal says the account has no assigned groups.
-Give the key the SuperAdmin role, which reaches every group, or make it as an
-owner who has groups.
+A fresh install is in this state: its only account, the super admin, is in no
+group. Create the key as Super admin (`"role": "super_admin"`), which reaches
+every group, or add the account to a group first and make an Admin key.
 
 A key without the box sees no change tools, and asking for one is refused with a
 message saying how to get such a key. The same holds for a key whose owner has

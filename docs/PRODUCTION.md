@@ -122,27 +122,54 @@ a bearer secret the backend generates on first boot.
 
 For a split topology (Bastion on a DMZ host, backend/db/admin UI in the
 protected zone) the hosts cannot share that volume. Generate one secret with
-`openssl rand -hex 32` and put it in the `.env` beside each compose file.
+`openssl rand -hex 32` and put it in the `.env` beside each compose file. The
+Bastion serves HTTPS itself from a certificate it mints on first start, and the
+server pins it: there is no reverse proxy to run and no certificate to buy.
 
 1. **On the DMZ host** — take
    [`docker-compose.bastion.yml`](https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.bastion.yml)
    from the release page, then create
-   `.env` beside it with `POSTURERMM_VERSION`, the generated secret, and the
+   `.env` beside it with the generated secret, the
    Installation ID from the protected-zone console (Settings → Deployment →
-   License & this install) — the compose refuses whichever is absent:
+   License & this install) and the name the protected zone reaches this host by
+   (a DNS name or an IP address) — the compose refuses whichever is absent. The
+   release's version is already in the file you downloaded; set
+   `POSTURERMM_VERSION` only to run a different one:
    ```bash
    POSTURERMM_BASTION__SECRET=<generated-64-character-hex-value>
    POSTURERMM_FEED__DEPLOYMENT_ID=<installation-id-from-the-console>
+   POSTURERMM_SERVER__TLS_HOSTNAME=bastion.dmz.example
    docker compose -f docker-compose.bastion.yml up -d
    docker compose -f docker-compose.bastion.yml ps   # healthy after ~30 s
+   docker compose -f docker-compose.bastion.yml logs bastion | grep fingerprint
    ```
+   A DMZ host with no route out takes two files from the release's offline
+   bundle (`posturermm-offline-vX.Y.Z.tar.gz`, extracted on any machine)
+   instead: `docker-compose.bastion.yml` and `bastion-image.tar`, the Bastion
+   image alone. Copy both to the host and run
+   `docker load -i bastion-image.tar` before the first `up -d`.
+
+   The `logs` command prints `TLS CA fingerprint: <64 hex characters>`. The
+   certificate lives on the `posturermm-bastion-data` volume, so the fingerprint
+   survives restarts and upgrades; deleting the volume mints a new one.
 2. **On the protected-zone host** — leave `docker-compose.yml` as-is; set
-   both in `.env`:
+   these in `.env`. The host in the URL must be the TLS hostname from step 1,
+   because the server checks the name in the certificate:
    ```bash
-   POSTURERMM_BASTION__URL=https://bastion.dmz.example:8443
+   POSTURERMM_BASTION__URL=https://bastion.dmz.example:8300
    POSTURERMM_BASTION__SECRET=<the-same-generated-64-character-hex-value>
-   docker compose up -d backend   # or `docker compose up -d` to recreate everything
+   POSTURERMM_BASTION__CA_PIN=<the-fingerprint-from-step-1>
+   BASTION_ENABLED=0   # this host starts no Bastion container of its own
+   docker compose up -d   # recreates what changed and removes the idle Bastion
    ```
+   The Bastion this host ran before the split left two volumes behind. Nothing
+   uses them now, and they can go (`<project>` is the install directory's name,
+   `posturermm` for a default install; `docker volume ls | grep bastion` lists them):
+   ```bash
+   docker volume rm <project>_posturermm-bastion-auth <project>_posturermm-bastion-data
+   ```
+   A wrong or malformed pin stops the server at start with a message naming
+   `POSTURERMM_BASTION__CA_PIN`; there is no setting that skips the check.
 3. **Verify authentication** — every `/api/v1/*` route requires
    `Authorization: Bearer <secret>`; a wrong or missing value returns `401`
    naming `POSTURERMM_BASTION__SECRET`.
@@ -156,7 +183,7 @@ protected zone) the hosts cannot share that volume. Generate one secret with
    # an identity is set, never its value. /health/ready ALWAYS answers 200: a
    # Bastion with its connection closed is doing what it was told, and a
    # probe in front of it must not restart it.
-   curl -s http://localhost:8300/health/ready
+   curl -sk https://localhost:8300/health/ready   # on the DMZ host
    {"verdict":"rejected",
     "deployment_id":{"configured":false,"last_attempt_source":"unset"},
     "upstream":{"feed_origin":"https://feed.posturermm.com",
@@ -173,16 +200,27 @@ protected zone) the hosts cannot share that volume. Generate one secret with
    | `awaiting_first_request` | no identity configured and no request has arrived yet. A co-located Bastion learns its identity from the backend's first pull, so a fresh install reads this for its first seconds; not an alarm |
 | `misconfigured` | a request arrived with no identity from any source and nothing has succeeded — set `POSTURERMM_FEED__DEPLOYMENT_ID` to the Installation ID from the console (Settings → Deployment → License & this install) |
 
-5. **Firewall** — protected zone → DMZ, outbound only, to the port the Bastion
-   (or its reverse proxy) listens on. No inbound rule from the DMZ is required or
-   supported; the Bastion never initiates a connection inward.
-6. **Cross-zone TLS** — the hop must be HTTPS and the Bastion has no built-in
-   TLS termination. Run a reverse proxy on the DMZ host, terminate TLS with your
-   own certificate, and forward to the Bastion's plain-HTTP `:8300`. The shared
-   secret authenticates the backend; it does not encrypt.
+5. **Firewall** — protected zone → DMZ, outbound only, to port 8300 on the
+   Bastion. No inbound rule from the DMZ is required or supported; the Bastion
+   never initiates a connection inward.
 
-Changing the split URL or secret means updating `.env` and recreating the
-backend container on both hosts.
+The shared secret authenticates the backend and the pin authenticates the
+Bastion; the hop is encrypted.
+
+Changing the split URL, secret or pin means updating `.env` and recreating the
+backend container; a changed secret needs the same value on the Bastion host.
+
+**Upgrading the split Bastion.** On the DMZ host, replace
+`docker-compose.bastion.yml` with the new release's (its version is baked in, so
+`.env` needs no edit; a `POSTURERMM_VERSION` you set there still wins, so remove
+it) and run `docker compose -f docker-compose.bastion.yml up -d`, which pulls the
+new image. Offline, copy `docker-compose.bastion.yml` and `bastion-image.tar` from
+the new bundle to the host instead, and run `docker load -i bastion-image.tar`
+before `up -d`. The certificate and its pin live in
+the `posturermm-bastion-data` volume and survive, so the server needs no change.
+Once it is healthy, `docker image rm ghcr.io/posturermm/posturermm-bastion:<previous
+version>` frees the old image; delete the copied tar too. Size that volume for the
+Windows Update offline catalog, about 0.7 GB, which it caches at the first scan.
 
 A SuperAdmin sets the sync interval on System health → Bastion: 15 minutes to 24 hours, hourly by default.
 
@@ -193,7 +231,7 @@ segmented networks: agents that cannot reach the backend point at a proxy in the
 own segment, which relays for them and caches downloads. **Edge** is for agents
 outside your network, such as laptops away from the office (see
 [Edge mode](#edge-mode-agents-outside-your-network)). It ships as the release
-download `docker-compose.proxy.yml`, also in the offline bundle with its image.
+download `docker-compose.proxy.yml`, also in the offline bundle beside `proxy-image.tar`, its image alone.
 
 On **Windows Server**, run `posturermm-proxy-setup.exe` from the release instead: it asks for the
 values in step 1 below and runs the proxy as the `PostureRMM-Proxy` service on port 8443, with its
@@ -228,17 +266,33 @@ EOF
 docker compose -f docker-compose.proxy.yml up -d
 ```
 
+   A host with no route out takes `docker-compose.proxy.yml` and `proxy-image.tar` from the
+   offline bundle instead of the download, and runs `docker load -i proxy-image.tar` before
+   `up -d`.
+
 3. Point that segment's agents at `https://<proxy-host>:8443`, the host named
    in `POSTURERMM_PROXY_TLS_HOSTNAME`. The proxy injects `X-Forwarded-For` and `X-Proxy-ID`, so the audit
    log records the real endpoint — provided
    `POSTURERMM_SERVER__TRUSTED_PROXIES` names the proxy's address. Omit it and
    every row from that segment shows the proxy.
+4. To install the agent on an endpoint that reaches only the proxy: set the proxy's
+   **Agent address** (open the proxy, choose **Edit**, enter `https://<proxy-host>:8443`), then
+   open **Endpoints → Enrollment → Add endpoints**, choose the proxy under **Connect through**
+   and copy the command. Every command on the page (Linux, PowerShell and MSI) then starts from
+   the proxy, so the endpoint never needs to reach your server. A proxy is listed once it has an
+   Agent address and has reported its CA fingerprint, which its first heartbeat does. The
+   endpoint downloads the installer from `http://<proxy-host>:8080`, the proxy's plain-HTTP
+   install port, because it cannot yet trust the proxy's own CA; that port must be reachable from
+   it (see `POSTURERMM_PROXY_BOOTSTRAP_LISTEN_ADDRESS` below). Once installed, the agent talks
+   to `https://<proxy-host>:8443` and pins the proxy's CA.
 
 ### What works through a proxy
 
 | Run live through a proxy | Windows 11 | Debian 13 |
 |---|---|---|
-| Paths the proxy relays | `/api/v1/agent/*`, `/repo/*` only | Same |
+| Paths the proxy relays | `/api/v1/agent/*`, `/repo/*` and the install paths `/install-agent.sh`, `/install.ps1`, `/install/info` and `/downloads/*` only | Same |
+| Install paths on plain HTTP, port 8080 | The same four install paths, read-only; everything else is a 404 | Same |
+| Install the agent through the proxy (the **Connect through** choice on Endpoints → Enrollment → Add endpoints) | Not proven yet | Not proven yet |
 | Enroll, check-in, inventory, compliance scan, Fix gaps | Works | Works |
 | Script, file upload and download, services and processes | Works | Works |
 | Remote terminal | Works | Works |
@@ -263,6 +317,7 @@ variables. The image ships no config file; an absent one is not an error.
 | `POSTURERMM_PROXY_BACKEND_CA_PIN` | — | Server CA fingerprint from the UI; omit for a real certificate. |
 | `POSTURERMM_PROXY_TLS_HOSTNAME` | — | The host agents reach the proxy by; its certificate is issued for it. Required. |
 | `POSTURERMM_PROXY_LISTEN_ADDRESS` | `0.0.0.0:8443` | Listener. |
+| `POSTURERMM_PROXY_BOOTSTRAP_LISTEN_ADDRESS` | `0.0.0.0:8080` | The plain-HTTP install surface: `GET`/`HEAD` of `/install.ps1`, `/install-agent.sh`, `/install/info` and `/downloads/*` and nothing else. An endpoint fetches its installer here before it trusts the proxy's CA, so **port 8080 must be reachable from the endpoints that install through the proxy**; the commands on Add endpoints name `http://<proxy-host>:8080`, so publish that port, not another one forwarded to it. Not started when `TLS_ENABLED=false`, since the main listener is then plain too. |
 | `POSTURERMM_PROXY_BACKEND_LISTEN_ADDRESS` | `0.0.0.0:8444` | Edge mode only: where your server's connections arrive. |
 | `POSTURERMM_PROXY_EDGE_ALLOW_ENROLLMENT` | `false` | Edge mode only: `true` lets new agents enroll through the proxy. |
 | `POSTURERMM_PROXY_TLS_ENABLED` | `true` | `false` is the plaintext opt-out. See the TLS note below. |
@@ -276,6 +331,16 @@ the **TLS CA fingerprint**. Losing the volume means re-pinning every agent behin
 the proxy. `TLS_ENABLED=false` is only for a proxy behind your own TLS
 terminator. With no `BACKEND_CA_PIN` the proxy trusts only a public certificate,
 and changing the server's CA means re-pinning every proxy.
+
+**Upgrading a proxy.** Replace `docker-compose.proxy.yml` with the new release's
+(its version is baked in, so `.env` needs no edit; remove any `POSTURERMM_VERSION`
+you set there) and run `docker compose -f docker-compose.proxy.yml up -d`, which
+pulls the new image. Offline, copy `docker-compose.proxy.yml` and `proxy-image.tar`
+from the new bundle to the host instead, and run `docker load -i proxy-image.tar`
+before `up -d`. The minted CA lives in the
+`posturermm-proxy-tls` volume and survives, so agents and your server keep their pin.
+Once it is healthy, `docker image rm ghcr.io/posturermm/posturermm-proxy:<previous
+version>` frees the old image; delete the copied tar too.
 
 **Liveness.** `GET /health` answers **503** with
 `{"status":"degraded","backend_reachable":false}` when the backend is
@@ -311,72 +376,66 @@ open sessions at each page load; a server restart empties the figure.
 ### Edge mode: agents outside your network
 
 An edge proxy keeps laptops managed when they are off your network. You run it on
-a server at your edge, such as a DMZ host, with port 443 open to the internet.
+a server at your edge, such as a DMZ host, with port 8443 open to the internet.
 **Your server opens the connection to the proxy; nothing connects from the edge
 into your network.** Every instruction your server sends is signed, so the proxy
 can delay one but never forge one. An install with no edge proxy makes no such
 connection.
 
-1. In the admin UI, **Endpoints → Network → Proxies → Create proxy**. Copy the ID and the one-shot secret
-   from the dialog's Docker host group; an edge proxy ignores the server URL and fingerprint it shows beside them.
-2. On the edge host, fetch `docker-compose.proxy.yml` as above and write `.env`
-   with no backend URL or server CA fingerprint (an edge proxy refuses to start
-   with either):
+1. In the admin UI, **Endpoints → Network → Proxies → Create proxy**. Choose
+   **Edge** and enter its **Agent address**, `https://<proxy-host>:8443`.
+   To let laptops that are never on your network enroll through it, tick **Let new
+   endpoints enroll through this proxy**; it is off by default
+   ([details](#enrolling-roaming-endpoints)).
+   The dialog shows the `.env` once, with the enrollment line when you ticked the box; copy it. Your server seals the secret for
+   an edge proxy, so you never type it back.
+2. On the edge host, fetch `docker-compose.proxy.yml` as above, save that `.env`
+   beside it and start the proxy. Copy the `TLS CA fingerprint` it logs:
 
 ```bash
-cat > .env <<'END'
-POSTURERMM_PROXY_MODE=edge
-POSTURERMM_PROXY_ID=<id from step 1>
-POSTURERMM_PROXY_SECRET=<secret from step 1>
-POSTURERMM_PROXY_TLS_HOSTNAME=proxy.example.com
-END
 docker compose -f docker-compose.proxy.yml up -d
 docker compose -f docker-compose.proxy.yml logs proxy | grep "TLS CA fingerprint"
 ```
 
-3. Open the firewall:
-
-   | From | To | Port |
-   |---|---|---|
-   | The internet | The edge host | 443, forwarded to the proxy's 8443 |
-   | Your server | The edge host | 8444, and from nowhere else |
-   | The edge host | Your network | Nothing |
-
-4. Set the proxy's **Agent address**: in the admin UI, open the proxy, choose
-   **Edit** and enter `https://proxy.example.com`, the host of
-   `POSTURERMM_PROXY_TLS_HOSTNAME` from step 2. Do this before step 5: your
-   server checks the proxy's certificate against the host in this address, and
-   only against the dial address when none is set.
-5. Open the proxy, choose **Mode**, pick **Edge** and enter:
-   - **Dial address**: the proxy's port 8444 as your server reaches it, such as
-     `proxy.example.com:8444` or an internal address like `10.0.5.10:8444`.
-   - **Proxy CA fingerprint**: the value from step 2.
-   - **Proxy secret**: the secret in the proxy's `.env`.
-
-   Your server connects within a minute, and the proxy shows as online at its
-   next heartbeat. Before it sends anything, your server checks the proxy's
-   certificate against that fingerprint and against the host in the Agent
-   address from step 4, so the certificate must carry that host (the proxy's
+3. Open the proxy, choose **Mode** and enter the **Dial address**, the proxy's
+   port 8444 as your server reaches it (`proxy.example.com:8444`, or an
+   internal address like `10.0.5.10:8444`), and the **Proxy CA fingerprint**
+   from step 2. Your server connects within a minute, and the proxy shows as
+   online at its next heartbeat. Before it sends anything, your server checks
+   the proxy's certificate against that fingerprint and against the host in
+   the Agent address, so the certificate must carry that host (the proxy's
    `POSTURERMM_PROXY_TLS_HOSTNAME`, never the dial address when they differ): a
    proxy that fails the check never receives the secret. When the certificate
    does not name that host, your server's log says so (`the proxy's certificate is
    not for <host>`) and the fix is the Agent address; a wrong fingerprint is
    reported as one.
-6. Assign the proxy to your roaming endpoints, as
-   [Roaming endpoints](#roaming-endpoints) describes. Agents trust the proxy by
-   its TLS CA fingerprint, exactly as with a segment proxy.
+4. Open the firewall:
+
+   | From | To | Port |
+   |---|---|---|
+   | The internet | The edge host | 8443, where the proxy listens |
+   | Endpoints installing through the proxy | The edge host | 8080, the plain-HTTP install port; only while you install |
+   | Your server | The edge host | 8444, and from nowhere else |
+   | The edge host | Your network | Nothing |
+
+To serve agents on 443 instead, forward 443 to the proxy's 8443 and enter
+`https://<proxy-host>` as the Agent address.
+
+Then assign the proxy to your roaming endpoints, as
+[Roaming endpoints](#roaming-endpoints) describes. Agents trust the proxy by
+its TLS CA fingerprint, exactly as with a segment proxy.
 
 Good to know:
 
-- **New agents cannot enroll through an edge proxy** unless you opt in. Enroll on
-  the office network, then let the laptop roam
-  ([details](#enrolling-roaming-endpoints)).
+- **New agents cannot enroll through an edge proxy** unless you opt in
+  ([details](#enrolling-roaming-endpoints)); until then, enroll on the office network.
 - **While your server is not connected,** for example during a restart, agents get
   a short "try again" answer and resend what they had; nothing is lost.
   `GET /health` on the proxy reports whether your server's connections are open.
 - **Switching an edge proxy back to Segment** drops your server's connection to
   it. The Mode form says so before you save, with the number of agents that use
-  the proxy, and asks once. Those agents use their secondary proxy or your
+  the proxy, and asks once (not at all while your server has never connected to
+  it). Those agents use their secondary proxy or your
   server until the proxy's `.env` points at your server again.
 - **Remote desktop, terminal and file transfers** travel on connections of their
   own, so a large transfer never holds up other agents' check-ins.
@@ -397,14 +456,14 @@ and the second answers when the first does not.
 ### Firewall layout
 
 ```
-internet ──443──▶ edge proxy 1 ◀──8444──┐
+internet ──8443─▶ edge proxy 1 ◀──8444──┐
                   (DMZ)                  your server (LAN only)
-internet ──443──▶ edge proxy 2 ◀──8444──┘   dials out to both
+internet ──8443─▶ edge proxy 2 ◀──8444──┘   dials out to both
 ```
 
 Three rules, and no others:
 
-1. **Internet → each edge host, port 443** (forwarded to the container's 8443).
+1. **Internet → each edge host, port 8443**, where the proxy listens.
 2. **Your server → each edge host, port 8444**, and from nowhere else.
 3. **Edge host → your network: nothing.** An edge proxy's configuration names no
    backend (it refuses to start with one) and your server opens every connection.
@@ -497,8 +556,8 @@ stays where it is and measures again at the next third failure. While it is cut
 off the console cannot tell: an endpoint reports only by checking in, so the
 symptom is an endpoint whose **Last seen** stops moving, and the offline alert
 fires as for any silent endpoint. The fault is in the endpoint's own network,
-such as a captive portal or a firewall blocking 443. Test from the endpoint to
-each proxy's host name on 443.
+such as a captive portal or a firewall blocking 8443. Test from the endpoint to
+each proxy's host name on 8443.
 
 Once the endpoint checks in again it reports the stretch. On **Endpoints**, the
 device's **Overview** has a **Proxy** row: the address the endpoint is on, whether
@@ -518,11 +577,21 @@ shows no stretch.
 ### Enrolling roaming endpoints
 
 **An edge proxy refuses enrollment by default** (it answers 403 and the new agent
-does not enroll), because it faces the internet. Enroll laptops on the office network, with the
-usual install command, then let them roam.
+does not enroll), because it faces the internet. Until you allow it, enroll laptops on the office
+network with the usual install command, then let them roam.
 
-To allow new agents to enroll through an edge proxy, add
-`POSTURERMM_PROXY_EDGE_ALLOW_ENROLLMENT=true` to its `.env` and recreate it:
+To enroll a laptop that is never on the office network, allow enrollment through the proxy and
+install through it. Tick **Let new endpoints enroll through this proxy** when you create the
+proxy, then open **Endpoints → Enrollment → Add endpoints**, choose the proxy under
+**Connect through**, copy the command and run it on the laptop. Every command on the page then
+starts from the proxy (`http://<proxy-host>:8080` for the first download, then
+`https://<proxy-host>` for the agent), which needs the proxy's **Agent address** set and its
+port 8080 open to the internet while you install. With no proxy chosen, the page's commands name
+your server, which an endpoint outside your network cannot reach.
+
+The tick makes the `.env` the dialog shows carry
+`POSTURERMM_PROXY_EDGE_ALLOW_ENROLLMENT=true`. For a proxy you created without it, add that line to
+its `.env` and recreate it (the page's caption under **Connect through** says so for an edge proxy):
 
 ```bash
 docker compose -f docker-compose.proxy.yml up -d
@@ -580,8 +649,8 @@ closes with one block, `PostureRMM: Agent installed.` or `PostureRMM: The agent 
 with *When*, *Server*, what changed (a failure says what it left *Untouched* instead), a *Next* row
 when there is something to do, and the log paths. It says *installed*, never that the agent is
 reporting, because no installer checks that the server heard from it. A command without a key ends
-"Unless this server admits new endpoints on its own, it waits for approval: look under Approvals
-and admit it there"; a keyed command ends "It should appear in Endpoints within about 30 seconds";
+"Unless this server admits new endpoints on its own, it waits for approval: open Endpoints →
+Enrollment → Add endpoints and admit it under Arrivals"; a keyed command ends "It should appear in Endpoints within about 30 seconds";
 a machine that was already enrolled here is told nothing more. On Windows the error line and the
 block are kept in `C:\ProgramData\PostureRMM\logs\last-install-result.txt`, and the *MSI log* row
 appears only when the Windows installer ran: a refused key, a checksum failure, a refused move and
@@ -933,8 +1002,11 @@ stop both services as in step 2 and run steps 4 and 5 with `$dump` set to that f
 database only.
 
 **Advanced** setup splits the install. On a DMZ host, tick only the Bastion: it asks for the shared
-secret from the server's `bastion-auth\shared-secret` and listens on 8300. On the server, untick the
-Bastion and give its URL.
+secret from the server's `bastion-auth\shared-secret` and for a TLS hostname, prefilled with this
+computer's DNS name, and listens on 8300 over HTTPS from a certificate it mints for that name. Leave the
+hostname empty for plain HTTP. When setup finishes, copy the `Bastion TLS CA fingerprint` line from
+`logs\install.log`. On the server, untick the Bastion and give its URL, `https://` and the same name,
+and the fingerprint; setup stores it as `POSTURERMM_BASTION__CA_PIN` beside the URL in `backend\.env`.
 
 To use a PostgreSQL 15 or later you already run, untick the Database. Setup asks for a superuser URL,
 uses it once to create the `posturermm` database and its two roles, keeps only those roles' passwords,
@@ -943,8 +1015,9 @@ pre-upgrade backup above covers only the bundled database.
 
 **Unattended installs.** `/VERYSILENT` takes the wizard's values as parameters and asks the same
 questions: the proxy takes `/BackendUrl=`, `/ProxyId=`, `/ProxySecret=`, `/BackendCaPin=` and `/TlsHostname=`;
-the server takes `/COMPONENTS=` plus, for a split install, `/BastionUrl=` (server) or `/BastionSecret=`
-(Bastion host). On an upgrade, a parameter left out keeps what the host already holds: the server's Bastion URL
+the server takes `/COMPONENTS=` plus, for a split install, `/BastionUrl=` and `/BastionCaPin=` (server) or `/BastionSecret=`
+and `/BastionTlsHostname=` (Bastion host; a first silent install with none serves HTTPS for this computer's DNS name,
+an upgrade with none keeps the hostname in `bastion\posturermm-bastion.toml`). On an upgrade, a parameter left out keeps what the host already holds: the server's Bastion URL and pin
 (`backend\.env`), the Bastion's `bastion-auth\shared-secret`, the proxy service's ID and secret; a first
 install needs them. A value setup would refuse in the wizard stops a silent setup before it changes
 anything: exit code 1, no message box, the reason in `logs\install.log` and in the setup log (`/LOG=`).
