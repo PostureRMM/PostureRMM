@@ -39,7 +39,18 @@ On a Linux host with nothing else to prepare:
 curl -fsSL https://get.posturermm.com | sudo sh
 ```
 
-No values to choose, no certificates, no DNS. Open the address it prints, sign in, and enroll your first endpoint. First login, requirements and air-gapped installs are in **[docs/quickstart.md](docs/quickstart.md)**.
+No values to choose, no certificates, no DNS. Open the address it prints, sign in, and enroll your first endpoint. The steps are in **[docs/quickstart.md](docs/quickstart.md)**; requirements, Windows Server, air-gapped installs and installing by hand are in **[docs/install.md](docs/install.md)**.
+
+**Docker Compose.** If you already run Docker with Compose 2.13 or newer, one file is enough:
+
+```bash
+mkdir posturermm && cd posturermm
+curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.yml
+docker compose up -d --wait
+docker exec posturermm-backend cat /app/data/bootstrap-admin-password
+```
+
+The last line shows the one-time password. Open `https://<this server>/`, sign in as `admin@localhost`, and say which address your endpoints will use to reach the server.
 
 <details>
 <summary><b>Prefer to read the script first?</b></summary>
@@ -64,7 +75,7 @@ chmod +x preflight.sh backup.sh restore.sh && sudo ./preflight.sh
 
 <br/>
 
-Download **[posturermm-server-setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/posturermm-server-setup.exe)** onto Windows Server 2022 or 2025 and run it as an administrator. Click Next until it finishes: it installs the database, the server and the Bastion as Windows services and shows the address and first password. Details are in **[docs/quickstart.md](docs/quickstart.md#install-on-windows-server)**.
+Download **[posturermm-server-setup.exe](https://github.com/PostureRMM/PostureRMM/releases/latest/download/posturermm-server-setup.exe)** onto Windows Server 2022 or 2025 and run it as an administrator. Click Next until it finishes: it installs the database, the server and the Bastion as Windows services and shows the address and first password. Details are in **[docs/install.md](docs/install.md#install-on-windows-server)**.
 
 </details>
 
@@ -214,7 +225,8 @@ By default the Bastion runs beside the server, so one machine covers both. `pref
 Every setting is optional, and a default install sets none. `preflight` generates the database password and records the host's address; the server generates its session key, TLS certificate and Bastion secret on first start.
 
 - **[docs/configuration.md](docs/configuration.md)**: a real hostname, another port, your own certificate, a split deployment, logging and audit.
-- **[docs/PRODUCTION.md](docs/PRODUCTION.md)**: running it in earnest, with a Bastion in a DMZ, the segment proxy, backup and restore, metrics and troubleshooting.
+- **[docs/PRODUCTION.md](docs/PRODUCTION.md)**: running it in earnest, with a Bastion in a DMZ, backup and restore, metrics and troubleshooting.
+- **[docs/proxy.md](docs/proxy.md)**: proxies for segmented networks, and laptops away from the office.
 
 </details>
 

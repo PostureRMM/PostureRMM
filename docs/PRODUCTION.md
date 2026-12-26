@@ -5,6 +5,7 @@ Each release publishes it there — deploy/release/check-public-docs.sh. -->
 
 [quickstart.md](quickstart.md) installs the stack,
 [configuration.md](configuration.md) lists settings,
+[proxy.md](proxy.md) covers proxies and roaming laptops,
 [sso.md](sso.md) sets up single sign-on and [mcp.md](mcp.md) connects an AI
 client.
 
@@ -226,405 +227,24 @@ A SuperAdmin sets the sync interval on System health → Bastion: 15 minutes to 
 
 ## Proxy container
 
-A proxy is optional and runs in one of two modes. **Segment** (the default) is for
-segmented networks: agents that cannot reach the backend point at a proxy in their
-own segment, which relays for them and caches downloads. **Edge** is for agents
-outside your network, such as laptops away from the office (see
-[Edge mode](#edge-mode-agents-outside-your-network)). It ships as the release
-download `docker-compose.proxy.yml`, also in the offline bundle beside `proxy-image.tar`, its image alone.
-
-On **Windows Server**, run `posturermm-proxy-setup.exe` from the release instead: it asks for the
-values in step 1 below and runs the proxy as the `PostureRMM-Proxy` service on port 8443, with its
-cache under `C:\ProgramData\PostureRMM\Proxy`. Before it installs anything, setup checks the server
-URL and the fingerprint. On an `https://` server it reads the certificate the server presents (no
-internet needed; the proxy secret is never sent): a server this computer does not trust needs the
-fingerprint, and one that does not match what the server presents is refused, showing both values.
-Setup never fills the fingerprint in for you. A server it cannot reach only warns, since the proxy may be
-installed before its network path is open.
-
-### Registering it
-
-1. In the admin UI, **Endpoints → Network → Proxies → Create proxy** (or `POST /api/v1/proxies`). The
-   "Proxy created" dialog shows the one-shot secret in both install forms. **Windows Server** is one
-   line to run from an elevated prompt: `posturermm-proxy-setup.exe /BackendUrl=<server URL>
-   /ProxyId=<id> /ProxySecret=<secret>`, plus `/BackendCaPin=<fingerprint>` on a self-signed server.
-   **Docker host** is the ID, the secret, the server URL and, on a self-signed server, the server CA
-   fingerprint, each to paste into `.env` below. The server URL is the server's public URL; with none set the
-   Windows group asks you to set it first and shows no line. The server does not host the installer: take it
-   from the release.
-2. On a Docker host in the segment, fetch it and write `.env` beside it:
-
-```bash
-curl -LO https://github.com/PostureRMM/PostureRMM/releases/latest/download/docker-compose.proxy.yml
-cat > .env <<'EOF'
-POSTURERMM_PROXY_BACKEND_URL=https://posturermm.example.com
-POSTURERMM_PROXY_ID=<id from step 1>
-POSTURERMM_PROXY_SECRET=<secret from step 1>
-POSTURERMM_PROXY_BACKEND_CA_PIN=<server CA fingerprint from step 1>
-POSTURERMM_PROXY_TLS_HOSTNAME=<proxy-host>
-EOF
-docker compose -f docker-compose.proxy.yml up -d
-```
-
-   A host with no route out takes `docker-compose.proxy.yml` and `proxy-image.tar` from the
-   offline bundle instead of the download, and runs `docker load -i proxy-image.tar` before
-   `up -d`.
-
-3. Point that segment's agents at `https://<proxy-host>:8443`, the host named
-   in `POSTURERMM_PROXY_TLS_HOSTNAME`. The proxy injects `X-Forwarded-For` and `X-Proxy-ID`, so the audit
-   log records the real endpoint — provided
-   `POSTURERMM_SERVER__TRUSTED_PROXIES` names the proxy's address. Omit it and
-   every row from that segment shows the proxy.
-4. To install the agent on an endpoint that reaches only the proxy: set the proxy's
-   **Agent address** (open the proxy, choose **Edit**, enter `https://<proxy-host>:8443`), then
-   open **Endpoints → Enrollment → Add endpoints**, choose the proxy under **Connect through**
-   and copy the command. Every command on the page (Linux, PowerShell and MSI) then starts from
-   the proxy, so the endpoint never needs to reach your server. A proxy is listed once it has an
-   Agent address and has reported its CA fingerprint, which its first heartbeat does. The
-   endpoint downloads the installer from `http://<proxy-host>:8080`, the proxy's plain-HTTP
-   install port, because it cannot yet trust the proxy's own CA; that port must be reachable from
-   it (see `POSTURERMM_PROXY_BOOTSTRAP_LISTEN_ADDRESS` below). Once installed, the agent talks
-   to `https://<proxy-host>:8443` and pins the proxy's CA.
-
-### What works through a proxy
-
-| Run live through a proxy | Windows 11 | Debian 13 |
-|---|---|---|
-| Paths the proxy relays | `/api/v1/agent/*`, `/repo/*` and the install paths `/install-agent.sh`, `/install.ps1`, `/install/info` and `/downloads/*` only | Same |
-| Install paths on plain HTTP, port 8080 | The same four install paths, read-only; everything else is a 404 | Same |
-| Install the agent through the proxy (the **Connect through** choice on Endpoints → Enrollment → Add endpoints) | Not proven yet | Not proven yet |
-| Enroll, check-in, inventory, compliance scan, Fix gaps | Works | Works |
-| Script, file upload and download, services and processes | Works | Works |
-| Remote terminal | Works | Works |
-| Remote desktop, event logs, tamper protection, tray and self-service | Works | n/a |
-| winget app patch (download cached by the proxy) | Works | n/a |
-| Linux package patch (`/repo/`) | n/a | Works |
-| Agent upgrade | Not proven yet | Same-version reinstall works |
-| Windows Update offline payload | Not proven yet | n/a |
-| Certificate deploy | Not proven yet | Not proven yet |
-
-### Configuring it
-
-Built-in defaults, an optional TOML file, then `POSTURERMM_PROXY_*` environment
-variables. The image ships no config file; an absent one is not an error.
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `POSTURERMM_PROXY_MODE` | `segment` | `segment` or `edge`. |
-| `POSTURERMM_PROXY_BACKEND_URL` | — | Where to relay. Required in segment mode; an edge proxy refuses to start with it. |
-| `POSTURERMM_PROXY_ID` | — | Proxy record ID from the UI. Required. |
-| `POSTURERMM_PROXY_SECRET` | — | Shared secret from the UI. Required. |
-| `POSTURERMM_PROXY_BACKEND_CA_PIN` | — | Server CA fingerprint from the UI; omit for a real certificate. |
-| `POSTURERMM_PROXY_TLS_HOSTNAME` | — | The host agents reach the proxy by; its certificate is issued for it. Required. |
-| `POSTURERMM_PROXY_LISTEN_ADDRESS` | `0.0.0.0:8443` | Listener. |
-| `POSTURERMM_PROXY_BOOTSTRAP_LISTEN_ADDRESS` | `0.0.0.0:8080` | The plain-HTTP install surface: `GET`/`HEAD` of `/install.ps1`, `/install-agent.sh`, `/install/info` and `/downloads/*` and nothing else. An endpoint fetches its installer here before it trusts the proxy's CA, so **port 8080 must be reachable from the endpoints that install through the proxy**; the commands on Add endpoints name `http://<proxy-host>:8080`, so publish that port, not another one forwarded to it. Not started when `TLS_ENABLED=false`, since the main listener is then plain too. |
-| `POSTURERMM_PROXY_BACKEND_LISTEN_ADDRESS` | `0.0.0.0:8444` | Edge mode only: where your server's connections arrive. |
-| `POSTURERMM_PROXY_EDGE_ALLOW_ENROLLMENT` | `false` | Edge mode only: `true` lets new agents enroll through the proxy. |
-| `POSTURERMM_PROXY_TLS_ENABLED` | `true` | `false` is the plaintext opt-out. See the TLS note below. |
-| `POSTURERMM_PROXY_TLS_CERT` / `_KEY` | — | Segment mode only: your own certificate chain and key, served instead of the minted one. An edge proxy refuses to start with either set. |
-| `POSTURERMM_PROXY_LOG_LEVEL` | `info` | `debug` adds one line for every check-in and `/repo` request the proxy relays and every download it streams, which on a busy proxy is thousands of lines a minute. At `info`, read the proxy's load on its page (Check-ins per minute). |
-| `POSTURERMM_PROXY_CONFIG` | `./config/posturermm-proxy.toml` | Optional TOML, mounted by you. |
-
-**TLS.** The proxy serves HTTPS from a CA it mints and keeps in the
-`posturermm-proxy-tls` volume; agents pin it, and its page in the admin UI shows
-the **TLS CA fingerprint**. Losing the volume means re-pinning every agent behind
-the proxy. `TLS_ENABLED=false` is only for a proxy behind your own TLS
-terminator. With no `BACKEND_CA_PIN` the proxy trusts only a public certificate,
-and changing the server's CA means re-pinning every proxy.
-
-**Upgrading a proxy.** Replace `docker-compose.proxy.yml` with the new release's
-(its version is baked in, so `.env` needs no edit; remove any `POSTURERMM_VERSION`
-you set there) and run `docker compose -f docker-compose.proxy.yml up -d`, which
-pulls the new image. Offline, copy `docker-compose.proxy.yml` and `proxy-image.tar`
-from the new bundle to the host instead, and run `docker load -i proxy-image.tar`
-before `up -d`. The minted CA lives in the
-`posturermm-proxy-tls` volume and survives, so agents and your server keep their pin.
-Once it is healthy, `docker image rm ghcr.io/posturermm/posturermm-proxy:<previous
-version>` frees the old image; delete the copied tar too.
-
-**Liveness.** `GET /health` answers **503** with
-`{"status":"degraded","backend_reachable":false}` when the backend is
-unreachable; treat that as "backend down", not "proxy down", since serving from
-cache is correct then. A proxy is offline after 3 minutes
-without a heartbeat (three missed 60s beats), and **Proxies** shows it as such.
-
-**Load.** Each heartbeat carries the agent connections the proxy holds open, its
-check-ins per minute and how many connections it has refused at its cap (an edge
-proxy only). **Proxies** shows them as Connections and Load, and on the proxy's
-page. A proxy marks as **Loaded** at 8,000 open connections, against the 10,000
-it is built for, so you can add one before it fills. A super admin changes the
-figure on the **Proxies** page, in its **Proxy load warning** card; it applies at the
-next page load. A proxy older than this release reports none of it, and the page says
-"Not reported" rather than showing zero.
-
-**Warnings above the list.** **Proxies** warns, only while it is true, when
-proxy assignments leave agents without a fallback. *Only one internet-facing
-proxy* means exactly one edge proxy exists and an endpoint is sent to it, so
-roaming endpoints have no backup. *Endpoints off their assigned proxy* counts
-agents under a manual assignment whose primary has an agent address and whose
-last reported address is any other: the secondary, or the backend itself, which
-counts as off. An agent that has reported no address yet (an older agent) is not
-counted, and an automatic assignment has no primary to be off. *Endpoints with no
-working secondary* counts agents under a manual assignment whose secondary is
-missing, has no agent address, or is offline (after 3 minutes without a heartbeat). Only
-active endpoints you can see are counted, and each count opens exactly those
-endpoints in **Endpoints**. The **Live sessions** column and the proxy's page
-show the remote sessions (RDP, terminal, files) open now on endpoints last seen
-through that proxy. The proxy cannot count them, so the server counts its own
-open sessions at each page load; a server restart empties the figure.
-
-### Edge mode: agents outside your network
-
-An edge proxy keeps laptops managed when they are off your network. You run it on
-a server at your edge, such as a DMZ host, with port 8443 open to the internet.
-**Your server opens the connection to the proxy; nothing connects from the edge
-into your network.** Every instruction your server sends is signed, so the proxy
-can delay one but never forge one. An install with no edge proxy makes no such
-connection.
-
-1. In the admin UI, **Endpoints → Network → Proxies → Create proxy**. Choose
-   **Edge** and enter its **Agent address**, `https://<proxy-host>:8443`.
-   To let laptops that are never on your network enroll through it, tick **Let new
-   endpoints enroll through this proxy**; it is off by default
-   ([details](#enrolling-roaming-endpoints)).
-   The dialog shows the `.env` once, with the enrollment line when you ticked the box; copy it. Your server seals the secret for
-   an edge proxy, so you never type it back.
-2. On the edge host, fetch `docker-compose.proxy.yml` as above, save that `.env`
-   beside it and start the proxy. Copy the `TLS CA fingerprint` it logs:
-
-```bash
-docker compose -f docker-compose.proxy.yml up -d
-docker compose -f docker-compose.proxy.yml logs proxy | grep "TLS CA fingerprint"
-```
-
-3. Open the proxy, choose **Mode** and enter the **Dial address**, the proxy's
-   port 8444 as your server reaches it (`proxy.example.com:8444`, or an
-   internal address like `10.0.5.10:8444`), and the **Proxy CA fingerprint**
-   from step 2. Your server connects within a minute, and the proxy shows as
-   online at its next heartbeat. Before it sends anything, your server checks
-   the proxy's certificate against that fingerprint and against the host in
-   the Agent address, so the certificate must carry that host (the proxy's
-   `POSTURERMM_PROXY_TLS_HOSTNAME`, never the dial address when they differ): a
-   proxy that fails the check never receives the secret. When the certificate
-   does not name that host, your server's log says so (`the proxy's certificate is
-   not for <host>`) and the fix is the Agent address; a wrong fingerprint is
-   reported as one.
-4. Open the firewall:
-
-   | From | To | Port |
-   |---|---|---|
-   | The internet | The edge host | 8443, where the proxy listens |
-   | Endpoints installing through the proxy | The edge host | 8080, the plain-HTTP install port; only while you install |
-   | Your server | The edge host | 8444, and from nowhere else |
-   | The edge host | Your network | Nothing |
-
-To serve agents on 443 instead, forward 443 to the proxy's 8443 and enter
-`https://<proxy-host>` as the Agent address.
-
-Then assign the proxy to your roaming endpoints, as
-[Roaming endpoints](#roaming-endpoints) describes. Agents trust the proxy by
-its TLS CA fingerprint, exactly as with a segment proxy.
-
-Good to know:
-
-- **New agents cannot enroll through an edge proxy** unless you opt in
-  ([details](#enrolling-roaming-endpoints)); until then, enroll on the office network.
-- **While your server is not connected,** for example during a restart, agents get
-  a short "try again" answer and resend what they had; nothing is lost.
-  `GET /health` on the proxy reports whether your server's connections are open.
-- **Switching an edge proxy back to Segment** drops your server's connection to
-  it. The Mode form says so before you save, with the number of agents that use
-  the proxy, and asks once (not at all while your server has never connected to
-  it). Those agents use their secondary proxy or your
-  server until the proxy's `.env` points at your server again.
-- **Remote desktop, terminal and file transfers** travel on connections of their
-  own, so a large transfer never holds up other agents' check-ins.
-- **Downloads are not cached** at the edge, and the proxy runs no network scans.
-- **Regenerating the secret** of an edge proxy takes effect on your server at
-  once: put the new secret in the proxy's `.env` and restart it.
-- **Mode → Segment** turns it back into a segment proxy: your server closes its
-  connections to it.
+Setting one up, its settings, edge mode and upgrades are in [Proxies and roaming endpoints](proxy.md).
 
 ## Roaming endpoints
 
-Laptops that leave your network stay managed when they can reach your server
-through an internet-facing proxy. The setup is two edge proxies, registered as in
-[Edge mode](#edge-mode-agents-outside-your-network), and one assignment telling
-the endpoints to use them. Think of two DNS servers: an endpoint tries the first,
-and the second answers when the first does not.
-
-### Firewall layout
-
-```
-internet ──8443─▶ edge proxy 1 ◀──8444──┐
-                  (DMZ)                  your server (LAN only)
-internet ──8443─▶ edge proxy 2 ◀──8444──┘   dials out to both
-```
-
-Three rules, and no others:
-
-1. **Internet → each edge host, port 8443**, where the proxy listens.
-2. **Your server → each edge host, port 8444**, and from nowhere else.
-3. **Edge host → your network: nothing.** An edge proxy's configuration names no
-   backend (it refuses to start with one) and your server opens every connection.
-
-Your server itself is never published. A laptop away from the office cannot reach
-it and does not need to: it is the last address on every endpoint's list, used
-when the laptop is back on your network.
-
-### Certificates
-
-**By default there is nothing to do.** An edge proxy mints its own certificate
-authority on first start and keeps it in the `posturermm-proxy-tls` volume.
-Your server checks that authority before it sends the proxy its secret, using the
-fingerprint you entered under **Mode**. Agents check it too: the proxy reports its
-fingerprint to your server, and your server hands each agent a signed list that
-carries it. You never paste a fingerprint into an agent. Each address in the list
-has its own fingerprint, which is never relaxed: an address whose fingerprint an
-agent cannot enforce is left out of that agent's list.
-
-- **Back up the `posturermm-proxy-tls` volume.** Without it the proxy mints a new
-  authority. Enter the new fingerprint under **Mode** so your server can connect
-  again; agents learn it from the list your server sends at their next check-in,
-  through any address that still answers. This is another reason to run two.
-- **An edge proxy always uses its own certificate.** Do not set
-  `POSTURERMM_PROXY_TLS_CERT` or `POSTURERMM_PROXY_TLS_KEY` on one: it refuses to
-  start and its log names the setting. Agents pin the proxy's own authority, so a
-  certificate from any other issuer, a public one included, would be refused by
-  every agent.
-
-### Run two proxies
-
-Register a second edge proxy exactly as the first, with its own ID, secret, host
-name and dial address. Then, for each:
-
-1. Open the proxy, choose **Edit** and set its **Agent address**, such as
-   `https://proxy1.example.com`. A proxy with no agent address is never sent to
-   any agent.
-2. Under **Endpoints → Network → Proxies → Assignments**, choose **Create
-   assignment**. Name it, pick its **Mode** (below) and the **Primary** and
-   **Secondary** proxy, and say who it applies to: the whole fleet, or groups,
-   endpoints, tags or sites (tags and sites are offered once the organization
-   has any). Only an administrator with organization-wide scope
-   can create or change assignments. When several assignments reach an endpoint,
-   the most specific wins: an endpoint, then a group, a tag, a site, the whole
-   fleet; among equals the oldest.
-
-An endpoint receives its list on a check-in, so each roaming laptop must check in
-once after the assignment exists, from a place that reaches your server. Agents
-from before assignments existed ignore the list. An endpoint keeps its list
-across restarts, and a failure never removes an address from it.
-
-### How an endpoint chooses
-
-The assignment's **Mode** sets the order:
-
-- **Manual**: the endpoint tries the primary, then the secondary, then your
-  server, and takes the first that answers.
-- **Automatic**: there is no order. The endpoint times every proxy that has an
-  agent address, and your server, and takes the fastest. Each address is timed
-  with three connections, five seconds at most each, and the median counts.
-
-Whichever it picks, the endpoint **stays there**. It chooses again only when:
-
-- the agent starts, or your server sends it a newer list;
-- three check-ins in a row fail, meaning no answer or a server error
-  (a proxy with no connection to your server answers "try again", which counts),
-  and again at every third failure after that;
-- its live connection to your server keeps failing to reconnect;
-- an edge proxy answers that it is full;
-- the endpoint's network changes (an address added or removed), once the network
-  has been quiet for five seconds.
-
-After a failover to the secondary, or to your server, a **manual** endpoint
-tries its primary again 15 minutes after the move and every 15 minutes after a
-try that fails, with the same connection and fingerprint check it uses to
-connect, and moves back to it as soon as one try succeeds. The tries run on
-their own, between check-ins and whether or not check-ins are succeeding, so a
-recovered primary gets its endpoints back within 15 minutes of the move. The
-console learns of the move at the endpoint's next check-in, up to one check-in
-interval (five minutes by default) later. An **automatic** endpoint has no primary; it stays on the fastest address
-until its next choice. While an endpoint is off its assigned proxy, **Proxies**
-counts it under *endpoints off their assigned proxy* (the warnings above the
-list, described under Proxy container).
-
-On Linux endpoints, `apt` and `dnf` fetch their packages through the address the
-agent chose, checked against that address's own fingerprint.
-
-**When every address fails**, the endpoint keeps what it could not deliver,
-stays where it is and measures again at the next third failure. While it is cut
-off the console cannot tell: an endpoint reports only by checking in, so the
-symptom is an endpoint whose **Last seen** stops moving, and the offline alert
-fires as for any silent endpoint. The fault is in the endpoint's own network,
-such as a captive portal or a firewall blocking 8443. Test from the endpoint to
-each proxy's host name on 8443.
-
-Once the endpoint checks in again it reports the stretch. On **Endpoints**, the
-device's **Overview** has a **Proxy** row: the address the endpoint is on, whether
-it is the primary or the secondary, why it is there, and the last
-*No proxy reachable from T1 to T2* it recorded. T1 is the first check-in that
-failed and T2 the check-in that got through; both are UTC. An endpoint that fell
-back to your server, or reached a single address that failed on its own, records
-nothing, because it was never without a way in. The row appears for an endpoint
-with proxies assigned, and for one that lost every address even after its
-assignment was removed. The back-online notice for an endpoint-offline alert
-names the same stretch (*HOST has not checked in for 30 minutes. No proxy reachable from
-6 Dec 2026, 10:02 UTC to 6 Dec 2026, 10:41 UTC.*) when it ended after the alert
-fired, so a dead laptop reads differently from a broken proxy. An agent from
-before this release, or a notice sent before the endpoint's report arrived,
-shows no stretch.
-
-### Enrolling roaming endpoints
-
-**An edge proxy refuses enrollment by default** (it answers 403 and the new agent
-does not enroll), because it faces the internet. Until you allow it, enroll laptops on the office
-network with the usual install command, then let them roam.
-
-To enroll a laptop that is never on the office network, allow enrollment through the proxy and
-install through it. Tick **Let new endpoints enroll through this proxy** when you create the
-proxy, then open **Endpoints → Enrollment → Add endpoints**, choose the proxy under
-**Connect through**, copy the command and run it on the laptop. Every command on the page then
-starts from the proxy (`http://<proxy-host>:8080` for the first download, then
-`https://<proxy-host>` for the agent), which needs the proxy's **Agent address** set and its
-port 8080 open to the internet while you install. With no proxy chosen, the page's commands name
-your server, which an endpoint outside your network cannot reach.
-
-The tick makes the `.env` the dialog shows carry
-`POSTURERMM_PROXY_EDGE_ALLOW_ENROLLMENT=true`. For a proxy you created without it, add that line to
-its `.env` and recreate it (the page's caption under **Connect through** says so for an edge proxy):
-
-```bash
-docker compose -f docker-compose.proxy.yml up -d
-```
-
-`true` or `1` switches it on, `false` or `0` off, and any other value stops the
-proxy at start. Your approval queue and install keys still gate admission.
-
-### Capacity
-
-An edge proxy holds up to **10,000** live agent connections. The next one gets
-`503` with a `proxy_full` code and a 30-second `Retry-After`; the agent takes
-that as its cue to choose another address at once. The default carries 10,000
-agents and suits most installs. To change it, set
-`POSTURERMM_PROXY_EDGE_MAX_AGENTS` (1 to 1,000,000) in the proxy's `.env`, or
-`max_agents` under `[edge]` in its optional TOML file; the compose file raises the
-open-file limit to 65,536, enough for a cap of about 60,000. Open connections from
-one source address are limited too, to 256 by default
-(`POSTURERMM_PROXY_EDGE_MAX_CONNECTIONS_PER_IP`, or `max_connections_per_ip`, 1 to
-100,000), which a site whose endpoints share one public address may need to raise.
-
-**Proxies** shows each proxy's load (*Connections*, *Load*, *Live sessions*) and
-its page also shows check-ins per minute and connections *refused at the cap*.
-A proxy is marked **Loaded** at 8,000 open connections by default, so you can add
-one before it fills. A super admin changes the figure on the **Proxies** page, in its
-**Proxy load warning** card (1 to 1,000,000; it applies at the next page load). With two proxies, size each to carry the other's endpoints
-should one fail.
+Laptops that leave your network stay managed through an internet-facing proxy: see
+[Roaming endpoints](proxy.md#roaming-endpoints).
 
 ## Agent rollout
 
 1. **Create the key** — Endpoints → Enrollment → Keys → Create install key.
    The key is optional and only skips the approval queue; without it the
    one-liner still enrolls, inert, until you admit the endpoint from Endpoints.
+   An install without a key always enrolls into the default Organization, so in
+   any other Organization Add endpoints and the empty Endpoints page show no
+   command: they offer **Create install key**, whose answer carries the commands.
+   When the key's Organization has a proxy endpoints can install through, that window has a
+   **Connect through** choice: pick the proxy and every command in it starts from there, with the
+   same key. Choose before you close the window, since the key is not shown again.
    `POSTURERMM_SERVER__ALLOW_AUTO_ENROLLMENT=true` admits keyless enrollments
    instantly: a trusted-LAN convenience, an open door on anything internet-facing.
    A key is shown in full once, when it is created or rotated; the server keeps
@@ -671,7 +291,8 @@ gone) reads *Unavailable* and says why.
 
 For SCCM / Intune / GPO flows, take the MSI URL and checksum from Admin UI →
 Endpoints → Enrollment → Add endpoints → MSI and GPO and pass `SERVERURL` on the `msiexec`
-command line. To enroll without approval, create an install key: its one-time
+command line. While the server uses its own certificate, the page puts `reg add` lines before it: they
+make a new agent trust that certificate, so deploy the same registry values before the MSI. To enroll without approval, create an install key: its one-time
 reveal includes a PowerShell line that writes `install-key.txt` beside the MSI
 and runs `msiexec` with `SERVERURL`, so run it in the folder holding the MSI.
 
@@ -761,13 +382,18 @@ An uninstall from Apps & features cannot take `TAMPERPASSWORD=`, so it is refuse
 message box naming the password and where to turn protection off. A silent, Intune, Group
 Policy or remote uninstall gets no box and fails the same way (Windows Installer error 1603).
 
+A refused uninstall leaves the typed password out of the Windows event log. An agent whose MSI
+was installed before version 1.46 keeps that older package, even after the agent upgraded itself,
+and it does write the typed password to the Application log, which any signed-in user can read.
+On those, use `posturermm-agent manage pre-uninstall`, which asks without echo, then uninstall.
+
 ### Removing the agent from a server or proxy machine
 
 On Windows the PostureRMM server (with its database and Bastion) and the proxy install beside
 the agent, under `C:\Program Files\PostureRMM` and `C:\ProgramData\PostureRMM`. Removing the
 agent takes only its own `Agent` program folder and the agent's own files and folders in the data
-folder. Anything under `Server` or `Proxy`, program or data, stays, and so do the Defender
-exclusions for the two shared folders while either exists. The parent folders go only when empty.
+folder. Anything under `Server` or `Proxy`, program or data, stays. The parent folders go only when
+empty.
 
 An agent that upgraded itself still has the installer it was first installed from in Windows's
 cache, and Apps & features runs that older installer, which removes the whole `PostureRMM` folder.
@@ -898,16 +524,64 @@ removes no image, so the rollback from the upgrade before it is still there.
 
 ### Windows Server installs
 
-`posturermm-server-setup.exe` ([quickstart](quickstart.md#install-on-windows-server)) runs the same
+`posturermm-server-setup.exe` ([install steps](install.md#install-on-windows-server)) runs the same
 server as the containers, under three services. Everything it writes is under
-`C:\ProgramData\PostureRMM\Server`; the agent's own `C:\ProgramData\PostureRMM` is never touched.
+`C:\ProgramData\PostureRMM\Server`. Setup touches the `C:\ProgramData\PostureRMM` folder above it only
+when neither SYSTEM nor Administrators owns it: it then makes Administrators the owner and resets the
+permissions of that one folder, and changes nothing else in it.
+Setup makes that folder readable by Administrators, SYSTEM and the PostureRMM services only, so open
+the files below as an administrator. Each run of setup makes Administrators the owner of everything in
+it and removes any other permission, one you added yourself included.
+
+Setup stops when that folder, the `PostureRMM` folder above it or anything in it is a link (a junction
+or a symbolic link) to another place, and names the link. Remove the link, put the real folder in its
+place if it held your data, and run setup again. PostgreSQL's own tablespace links may stay.
+
+Setup makes the folder private before it does anything else. When it stops there, it has stopped no
+service and replaced no program file, so a server you were upgrading still runs its old version.
+
+**Setup says a file or folder "belongs to an account that is not PostureRMM's".** Any signed-in user can
+make folders in `C:\ProgramData`, so a first install stops when it finds something there that another
+account owns, or whose owner it cannot read. It names the path and changes nobody's files. An uninstall
+that kept the data makes the next install a first install too. Which of the two is it?
+
+- **You do not know the folder:** delete `C:\ProgramData\PostureRMM\Server` and start setup again.
+  For the proxy, here and below, the folder is `C:\ProgramData\PostureRMM\Proxy`.
+- **It holds the data of an earlier install,** made by another administrator or copied here: check that
+  nobody else could write to it, then run this as an administrator and start setup again. Windows asks
+  before it opens a folder that shuts administrators out: answer yes.
+
+  ```powershell
+  takeown /f "C:\ProgramData\PostureRMM\Server" /a /r /skipsl
+  ```
+
+Upgrading a part that is already installed never stops for this: it takes such files over, also from a
+folder that shuts administrators out. But a part you add for the first time — the server, the database or
+the Bastion, on a host that so far ran only another of them — is judged like a first install: setup stops
+if an account that is not PostureRMM's owns anything in that part's folder, names it, and the parts
+already running, the Bastion included, keep running. It looks again once the folder is closed, so a file
+written meanwhile stops it too. Delete that folder, or take it over with the command above, and start
+setup again.
+
+**Setup says a folder "is still open to another account".** A program that had the folder open before setup
+closed it can open it to its user again. Restart the computer, which ends that program, and run setup
+again. Do the same after an upgrade if you believe that somebody made folders there on purpose.
+
+**An upgrade keeps your edits to `backend\.env`.** Setup changes the server's address (`POSTURERMM_SERVER__PUBLIC_URL`)
+or a port only when you enter a different one, and leaves the listen addresses, TLS and logging settings as
+they are. It rewrites only the lines that follow the install: file paths, the database and the Bastion.
+
+- **Was your server name replaced by the IP address in an earlier upgrade?** Setup cannot tell. Run setup once
+  more and enter the name; agents that use it connect again, and later upgrades keep it.
+- **Did the server's IP address change, with no server name set?** An upgrade keeps the old address. Enter the
+  new address, or better a DNS name, in setup or in `backend\.env`.
 
 | What | Where |
 |---|---|
 | Server settings (the same keys as compose's `.env`) | `backend\.env`; restart `PostureRMM-Server` after an edit |
 | Bastion settings | `bastion\posturermm-bastion.toml` |
 | Logs | `logs\`, one rotated file per service, plus `install.log` |
-| Pre-upgrade database backups | `backups\*.dump` (`pg_dump -Fc`); the database only, so not a restorable set |
+| Pre-upgrade database backups | `backup-<date and time>\*.dump`, a new folder for each upgrade (`pg_dump -Fc`); the database only, so not a restorable set. Version 1.45 and earlier wrote them to `backups\`. Setup never deletes one |
 | Database superuser password | `db-admin-password`, readable by Administrators only |
 
 #### Backup
@@ -925,7 +599,15 @@ It needs no internet. It writes a `posturermm-backup-<date and time>` folder und
 `C:\PostureRMM-Backups` (add `-Destination <folder>` to choose another; uninstalling PostureRMM never
 removes either), readable by Administrators and SYSTEM only. It stops `PostureRMM-Server` while it
 copies the files and starts it again afterwards, also when the backup fails; a failed backup deletes
-its folder and exits with an error. The last line names the folder. The set holds:
+its folder and exits with an error. The last line names the folder.
+
+The set holds a database password and private keys, so the script guards where it writes it. Its own
+default folder it takes over if another account can change it (and says so, since that account may
+have read earlier backups in it). Any other `-Destination` a non-administrator can change it refuses,
+naming the account: give a folder that is not there yet, which the script makes private, or take that
+account's access away. A `-Destination` that is a link to somewhere else it refuses too. On a network
+share or a second disk whose permissions it cannot read — your choice to make — it writes the set and
+says so, so you can check who can read that place. The set holds:
 
 | In the folder | What it is |
 |---|---|
@@ -1008,21 +690,69 @@ hostname empty for plain HTTP. When setup finishes, copy the `Bastion TLS CA fin
 `logs\install.log`. On the server, untick the Bastion and give its URL, `https://` and the same name,
 and the fingerprint; setup stores it as `POSTURERMM_BASTION__CA_PIN` beside the URL in `backend\.env`.
 
-To use a PostgreSQL 15 or later you already run, untick the Database. Setup asks for a superuser URL,
+To use a PostgreSQL 17 or later you already run, untick the Database. Setup asks for a superuser URL,
 uses it once to create the `posturermm` database and its two roles, keeps only those roles' passwords,
-and asks for it again at each upgrade. That database's backups, upgrades and restores are yours: the
-pre-upgrade backup above covers only the bundled database.
+and asks for it again at each upgrade. On an older version setup stops before it creates any of them,
+and `logs\install.log` names the version it found. That database's backups, upgrades and restores are
+yours: the pre-upgrade backup above covers only the bundled database.
+
+**Change these secrets if you used Advanced setup with version 1.45 or earlier.** Those versions
+wrote what you entered to `logs\install.log`, where any user of that computer could read it. Setup now
+makes the folder private and removes those lines from the log, but someone may have read them before.
+The old values also stay in the `Windows PowerShell` and `PowerShell/Operational` event logs until
+Windows overwrites them. Upgrade first, then:
+
+- **A server on your own PostgreSQL:** change the password of the superuser you gave setup, in
+  PostgreSQL. PostureRMM does not store it, so nothing else needs the new one until setup asks at the
+  next upgrade.
+- **A Bastion on its own host:** give the server and the Bastion a new shared secret. On the server, in
+  a PowerShell window opened as administrator:
+
+  ```powershell
+  $secret = 'C:\ProgramData\PostureRMM\Server\bastion-auth\shared-secret'
+  Stop-Service PostureRMM-Server
+  Remove-Item $secret
+  Start-Service PostureRMM-Server   # writes a new secret as it starts
+  Get-Content $secret               # not there yet? wait a few seconds and repeat
+  ```
+
+  On the Bastion host, replace the contents of the same file with the new value and restart
+  `PostureRMM-Bastion`. Until you do, the server cannot use the Bastion.
+
+A **Standard** install is not affected.
+
+**The proxy's secret** (`posturermm-proxy-setup.exe`) is `proxy_secret` under `[proxy]` in
+`C:\ProgramData\PostureRMM\Proxy\config\posturermm-proxy.toml`, or in the `posturermm-proxy.toml` you
+already keep in that `Proxy` folder. Only Administrators, SYSTEM and the proxy service can read it.
+Uninstalling keeps it with the rest of the folder, and a reinstall offers to use it again.
+The proxy's setup treats its folder as the server's setup does: it stops at a link, a first install stops
+at a file or folder another account owns ([what to do](#windows-server-installs)), and an upgrade makes
+Administrators the owner of everything in it and removes any other permission.
+
+**After upgrading a Windows proxy installed by an older setup, replace its secret.** Older setups kept
+it in the service's settings, where anyone who could sign in to that machine could read it. The upgrade
+moves it to the file, but it may already have been read:
+
+1. In the console, open **Endpoints → Network → Proxies**, choose the proxy, then **Regenerate secret**.
+2. Run `posturermm-proxy-setup.exe` again on the proxy and enter the new secret. The proxy cannot reach
+   the server between the two steps.
 
 **Unattended installs.** `/VERYSILENT` takes the wizard's values as parameters and asks the same
 questions: the proxy takes `/BackendUrl=`, `/ProxyId=`, `/ProxySecret=`, `/BackendCaPin=` and `/TlsHostname=`;
-the server takes `/COMPONENTS=` plus, for a split install, `/BastionUrl=` and `/BastionCaPin=` (server) or `/BastionSecret=`
+the server takes `/COMPONENTS=`, `/ServerAddress=`, `/HttpsPort=` and `/HttpPort=`; with your own PostgreSQL,
+`/DatabaseUrl=postgresql://user:password@host:5432/postgres` at each install and upgrade, since setup keeps
+no copy; and, for a split install, `/BastionUrl=` and `/BastionCaPin=` (server) or `/BastionSecret=`
 and `/BastionTlsHostname=` (Bastion host; a first silent install with none serves HTTPS for this computer's DNS name,
-an upgrade with none keeps the hostname in `bastion\posturermm-bastion.toml`). On an upgrade, a parameter left out keeps what the host already holds: the server's Bastion URL and pin
-(`backend\.env`), the Bastion's `bastion-auth\shared-secret`, the proxy service's ID and secret; a first
-install needs them. A value setup would refuse in the wizard stops a silent setup before it changes
-anything: exit code 1, no message box, the reason in `logs\install.log` and in the setup log (`/LOG=`).
-A configure step that fails after the files are copied exits with code 10. Any non-zero exit means
-PostureRMM may not be running; read `logs\install.log`.
+an upgrade with none keeps the hostname in `bastion\posturermm-bastion.toml`). On an upgrade, a parameter left out keeps what the host already holds: the server's address, ports, Bastion URL and pin
+(`backend\.env`), the Bastion's `bastion-auth\shared-secret`, the proxy's ID and secret. A first
+install needs the Bastion and proxy values; without `/ServerAddress=` it uses this computer's IP address. A value setup would refuse in the wizard stops a silent setup before it changes
+anything: exit code 1, no message box, the reason in the setup log (`/LOG=<file>`, else `Setup Log *.txt` in `%TEMP%`).
+Every run of setup writes a setup log, and it records the command line with any password or secret on it:
+delete the log once you have read it.
+Exit code 7 means setup replaced no program file: it refused the data folder, or the backup before an
+upgrade failed. The setup log has the reason, and says if a service is stopped.
+A configure step that fails after the files are copied exits with code 10: PostureRMM may not be
+running; read `logs\install.log`.
 
 ### Verifying a release
 
@@ -1176,7 +906,7 @@ windows, all enforced daily by the same scheduler job:
 
 | Setting | Default | Notes |
 |---|---|---|
-| Task history | 90 days | Terminal `tasks` rows. Deployment stats are materialized to the parent `deployments` row first, so fleet-level history survives the prune. |
+| Task history | 90 days | Ended `tasks` rows. A Change's tasks go all together, once the last of them is past the window and its result is stored on the parent `deployments` row, so fleet-level history survives the prune. |
 | Compliance snapshot | 365 days | Daily per-endpoint compliance percentage, feeds trend charts and evidence packs. |
 | Posture snapshot | 365 days | Daily per-endpoint posture score, feeds fleet sparklines. Same shape and growth rate as the compliance snapshot, and the same default window: **upgrading an existing deployment begins pruning rows older than 365 days immediately**. There is no unlimited option for this window. |
 | Audit log | **Kept forever** | The one window that defaults to unlimited, and the only one of the four with an unlimited option at all, so upgrading never starts deleting an existing operator's history on its own. Untick **Keep audit log forever** and enter a day count to opt into pruning. The box stores 0 for "forever"; the API takes 0 the same way. |
@@ -1188,15 +918,25 @@ sink has not yet received are never pruned; the run logs how many. A run that
 cannot read all four windows prunes nothing and logs the key at fault, not
 falling back to the defaults; save a real number and the next run recovers.
 
+Alerts are kept for 90 days after they end, and an open alert is kept until it
+clears, however old it is; this is not a setting. A one-off event, such as a crash
+or a failed patch install, that nobody resolves is kept for 90 days from when it
+happened.
+
 The same page holds the endpoint lifecycle. An endpoint with no check-in for the
 **inactive** window (default 7 days) drops out of the fleet score and the license
-cap, and rejoins on its next check-in. **Auto-delete inactive endpoints** is off by
+cap, and rejoins on its next check-in. An endpoint waiting for approval stays in the
+queue, however long it is silent. **Auto-delete inactive endpoints** is off by
 default: turned on, the daily sweep deletes every inactive endpoint silent longer
 than the delete window (default 90 days, always longer than the inactive window),
 with all its history, and this cannot be undone. Ticking the box shows how many
 endpoints the next sweep would delete, and the switch only turns on through its own
 red **Turn on auto-delete** button; **Save with auto-delete off** beside it, which is also what Enter in a
-box does, saves the other windows and leaves deletion off.
+box does, saves the other windows and leaves deletion off. Shortening either endpoint window while
+auto-delete is on, or the audit log window at any time, asks the same way: the red **Shorten and
+delete** saves it, and **Save the other changes** keeps the stored window. If the count or a window
+changed after the red button was drawn, nothing is saved and the page shows the new numbers. The API
+asks no question.
 
 A restart does not postpone the job: when the server starts, a job that is
 overdue runs within a few minutes of boot, and one that ran recently waits out the
@@ -1351,7 +1091,7 @@ TOTP enrollments and backup codes stop working.
 sudo ./backup.sh
 ```
 
-Run it from the directory holding `docker-compose.yml` and `.env` (`/opt/posturermm` for an
+Run it from the directory holding `docker-compose.yml` (`/opt/posturermm` for an
 install made by the one-line command); `backup.sh` and `restore.sh` ship with every release beside
 `preflight.sh`, and an offline bundle carries both. It briefly stops the backend so its volumes cannot change
 mid-archive, writes the set to a private `posturermm-backup-<UTC timestamp>` folder next to
@@ -1371,7 +1111,8 @@ the same controls as production credentials.
 | `posturermm-tls.tar.gz` | `posturermm-tls`: the internal CA and key, leaf certificate and key, and auto-generation sentinel | Every agent pinned to the old leaf/CA rejects the replacement certificate and stops connecting. |
 | `posturermm-data.tar.gz` | `posturermm-data`: the auto-provisioned `jwt-secret`, `totp-secret`, and other backend-persisted secret material | Existing access tokens no longer validate. More importantly, stored TOTP secrets cannot be decrypted and MFA backup-code hashes no longer verify, locking 2FA users out. `totp-secret` also seals stored credentials, the SSO client secret, the license bearer token and the audit-forwarding, notification-channel and PSA-connection secrets (lose it and you re-enter them), and the escrowed BitLocker recovery keys and local-administrator passwords: without it every escrowed value is unreadable, and nothing re-sends one. Agents cannot re-anchor to a new CA until each checks in again, so losing this with `posturermm-tls` strands them. |
 | `docker-compose.yml` | The compose file of the release the backup was taken on, which names that release's version. | `restore.sh` cannot put the stack back on the version the data belongs to. A restore by hand then needs that release's compose file, not `latest`. |
-| `.env` | `POSTGRES_PASSWORD` and any operator-supplied `JWT_SECRET` or `POSTURERMM_CREDENTIAL_KEY` | PostgreSQL credentials no longer match, explicitly supplied JWT keys rotate, and, where `POSTURERMM_CREDENTIAL_KEY` is set, the stored credentials sealed under it become unusable. None of these is in `pg_dump`. |
+| `.env` | `POSTGRES_PASSWORD` and any operator-supplied `JWT_SECRET` or `POSTURERMM_CREDENTIAL_KEY` | PostgreSQL credentials no longer match, explicitly supplied JWT keys rotate, and, where `POSTURERMM_CREDENTIAL_KEY` is set, the stored credentials sealed under it become unusable. None of these is in `pg_dump`. An install started with `docker compose up -d` alone has no `.env`. |
+| `posturermm-db-auth.tar.gz` | `posturermm-db-auth`: the database password the database made for itself, present only when `.env` sets no `POSTGRES_PASSWORD` | PostgreSQL credentials no longer match. |
 
 Four volumes are deliberately excluded; none holds authoritative data. Three are
 caches: `posturermm-bastion-data`, `posturermm-binary-store` (refetchable
@@ -1391,13 +1132,13 @@ cd /opt/posturermm
 sudo ./restore.sh posturermm-backup-YYYYMMDDTHHMMSSZ
 ```
 
-Run it from the directory holding `docker-compose.yml` and `.env`, with the
+Run it from the directory holding `docker-compose.yml`, with the
 backup directory as its one argument. Before it changes anything it checks the
 backup and refuses, exiting non-zero and saying what is wrong, when:
 
-- no directory is named, or the directory lacks any of `.env`, `docker-compose.yml`,
+- no directory is named, or the directory lacks `SHA256SUMS`, `docker-compose.yml`,
   `posturermm.sql`, `posturermm-data.tar.gz`, `posturermm-tls.tar.gz`,
-  `ca-fingerprint.txt` or `SHA256SUMS`;
+  `ca-fingerprint.txt`, or a `.env` or `posturermm-db-auth.tar.gz` that `SHA256SUMS` lists;
 - the files no longer match `SHA256SUMS`;
 - this host does not have the images of the version the backup was taken on.
 
@@ -1450,19 +1191,22 @@ BACKUP_DIR="$(pwd)/posturermm-backup-YYYYMMDDTHHMMSSZ"
 
 # Restore configuration first; Compose needs these values even to create the
 # stopped containers. This intentionally precedes every Compose command.
-install -m 600 "$BACKUP_DIR/.env" .env
+# An install started with `docker compose up -d` alone has no .env.
+if [ -f "$BACKUP_DIR/.env" ]; then install -m 600 "$BACKUP_DIR/.env" .env; fi
 
 # Create all three containers and empty named volumes without starting them.
 docker compose create db backend bastion
 ARCHIVE_IMAGE="$(docker inspect posturermm-db --format '{{.Config.Image}}')"
 
 # Populate every archived volume BEFORE the backend first starts.
-docker run --rm --volumes-from posturermm-backend \
-  --mount "type=bind,src=$BACKUP_DIR,dst=/backup" "$ARCHIVE_IMAGE" \
-  tar -xzf /backup/posturermm-data.tar.gz -C /app/data
-docker run --rm --volumes-from posturermm-backend \
-  --mount "type=bind,src=$BACKUP_DIR,dst=/backup" "$ARCHIVE_IMAGE" \
-  tar -xzf /backup/posturermm-tls.tar.gz -C /app/tls
+docker run --rm -i --volumes-from posturermm-backend "$ARCHIVE_IMAGE" \
+  tar -xzf - -C /app/data < "$BACKUP_DIR/posturermm-data.tar.gz"
+docker run --rm -i --volumes-from posturermm-backend "$ARCHIVE_IMAGE" \
+  tar -xzf - -C /app/tls < "$BACKUP_DIR/posturermm-tls.tar.gz"
+if [ -f "$BACKUP_DIR/posturermm-db-auth.tar.gz" ]; then
+  docker run --rm -i --volumes-from posturermm-db --entrypoint tar "$ARCHIVE_IMAGE" \
+    -xzf - -C /app/db-auth < "$BACKUP_DIR/posturermm-db-auth.tar.gz"
+fi
 
 # Restore PostgreSQL while the backend is still stopped. db-setup first: the
 # dump hands its objects to the backend's role, which must exist.

@@ -2,7 +2,69 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.45.0](#v1.45.0) · [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.46.0](#v1.46.0) · [1.45.0](#v1.45.0) · [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.46.0"></a>
+
+## Version 1.46.0
+
+PostureRMM is now simpler to install, clearer about what it did and why, and more exact about who may do what. This is the largest set of fixes so far.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+If the server uses your own PostgreSQL, it must be version 17 or later. Many of the fixes below need the new agent, so upgrade your agents after the server. Then read Worth knowing: a few defaults and scores change.
+
+### New
+
+- **Install with one file.** `docker compose up -d` with only the compose file is now a complete install. The database makes its own password, and the first sign-in asks for the server's address. Offline installs also work on Podman.
+- **Deploy from the Endpoints list.** Tick up to 100 endpoints and choose Deploy, which says how many of them are offline. An app's panel can also install it on the endpoints that do not have it. Operators can deploy to the endpoints in their groups, and cancel, stop and retry those Changes.
+- **Safer automations.** Start with the endpoints that carry a chosen tag and hold the rest for approval, leave endpoints or tags out of a whole-fleet automation with "Except", or run an approved library script that needs no input on a schedule. Linux package updates are not held for approval. An automation now says which endpoints it skipped, and why.
+- **Hide one version of an app update.** It is no longer offered or sent, and the next version is offered again. An Admin limited to groups hides it for their own endpoints.
+- **A page for each CVE that you can act on.** It shows where the CVE is fixed, what is installed now and how far its fix has got, and exports its endpoints as CSV or JSON.
+- **More from Reports.** Report on one group, send a custom report on a schedule as a PDF, or download a DISA STIG checklist for every endpoint in one file. The Executive summary now says whether things are getting better.
+- **Uninstall Microsoft Store apps.** An app one user installed is removed for that user, and one that Windows gives every new user is removed for everyone. Apps that come with Windows, such as Paint or Solitaire, cannot be removed this way.
+- **Disk failing alert.** It is on by default and Critical. If you already have alert channels, add one to this rule. The first channel you add can also be sent the alerts that are already open.
+
+### Fixed
+
+- **Windows Server 2016 had no tray icon, messages or screen share.** The tray had not started there since 1.41.0. It works again with the new agent.
+- **App updates could restart a PC.** PostureRMM now tells Windows installers not to restart the PC. An EXE package you upload still needs its own no-restart switch.
+- **Cancel change left work behind.** A cancelled Change also asks online endpoints to drop the tasks they have not started, and restarts nothing.
+- **A hung script could not be stopped.** Stop ends it with everything it started, and its output so far is kept.
+- **Remote sessions opened out of view and ended without a reason.** An open tool now takes the whole tab, a terminal keeps its output, and every session ends with one plain sentence.
+- **Remote sessions could stay open on the endpoint.** Closing a terminal, remote desktop or screen share now ends it on the endpoint too, also when the connection drops.
+- **A screen share ended at an admin prompt or a locked screen.** It now stays open, tells you why the picture stands still, and moves again when the prompt closes or the screen is unlocked. It also follows a new display size.
+- **Changes named the wrong state.** A queued task names the task it waits for, and you can cancel it. A restart that waits for the user's answer says so, and says when it asks again.
+- **"Close it first" could warn nobody.** It finds more open apps, says so when nobody was warned, and tells the person to close an app themselves when it runs as administrator.
+- **A new administrator password could be lost.** With password rotation on, an endpoint that was busy for more than 10 minutes changed its password after the server had stopped waiting, and the server did not keep it. It does now. Endpoints that read "No escrowed secrets yet" are rotated again by themselves.
+- **The MSI command could not enroll an endpoint when the server uses its own certificate.** The command on Add endpoints now makes the agent trust that certificate first. If you deploy the MSI with Group Policy, Intune or SCCM, copy the command again.
+- **An approved re-enrollment disappeared from Add endpoints.** It now stays in the list and shows how far the endpoint has got.
+- **Activity did not name the service.** Its rows, and the Audit log's, now say which service, startup item or process an action was about.
+- **A server outage raised false alarms.** Endpoints now get time to check in again before anyone is alerted, and tasks that finished meanwhile no longer read as timed out.
+- **An endpoint's problems were hard to read.** Its Overview now says each one in plain words, with one button that fixes it or shows it.
+- **Upgrading a Windows server reset its settings.** The address, ports and TLS settings you changed are kept. A silent setup that uses your own PostgreSQL now finishes.
+- **Uninstalls and failed installs gave no useful error.** A failed Change now shows the installer's exit code and any message it gave.
+- **Pages were slow on large fleets.** Deploy, Endpoints, Software, Dashboard, Patching and the CVE pages load faster.
+
+### Security
+
+This release includes security hardening. All installs before 1.46.0 should upgrade.
+
+### Worth knowing
+
+- **Scores will move.** Windows 10 and Server 2016 to 2022 endpoints that are behind on updates score lower for Patching, more CVEs count as overdue, and several Recommended profiles have new versions, so some trends restart.
+- **Accepted risks have their own place.** The Vulnerabilities list opens on CVEs that nobody has accepted, and accepted findings no longer count in reports and dashboard figures. The CVE list export gains a "Risk Accepted" column.
+- **Groups no longer nest.** Each group under a parent is renamed by its place, for example "London / Servers", and group names are unique in an Organization. Endpoints and install keys assigned directly to a dynamic group move to Unassigned, and the group's rule still picks its members.
+- **Policies on dynamic groups now apply.** Blocklists and browser extension policies aimed at a dynamic group had no effect before. Check any that are set to Enforce before you upgrade.
+- **Admins limited to groups can do less, and more.** They can no longer edit library scripts or properties that the whole Organization shares, or rename or delete its tags. They can now restart, upgrade, decommission and reinstate endpoints in their own groups.
+- **API keys are revoked for good.** Deactivating a person, or removing their access to an Organization, switches off their keys there. Giving the access back does not bring them back.
+- **The API changed.** Groups lose `parent_id` and `path`, the catalog-age setting and `/api/v1/admin/catalog-verification` are gone, and unknown Organization settings are refused with a 422. Every report CSV except the POA&M ends with an `Organization` column.
+- **Windows proxies need one more step.** After upgrading a proxy on Windows, choose Regenerate secret and run its setup again with the new one, so that the secret moves into a locked file. The steps are in [the production guide](https://github.com/PostureRMM/PostureRMM/blob/main/docs/PRODUCTION.md).
+- **A first Windows install can stop at an existing folder.** If the data folder holds files that another account owns, setup names the path and stops. Upgrades never stop for this.
+- **The Windows backup script checks its folder.** `backup.ps1` refuses a `-Destination` folder that other accounts can change, such as one made in File Explorer. Leave the option out, or name a folder that does not exist yet.
+- **Agent uninstalls take 6 to 7 minutes to read done.** The server now waits until it is sure the agent has gone.
 
 <a id="v1.45.0"></a>
 

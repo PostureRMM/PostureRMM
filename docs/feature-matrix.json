@@ -48,7 +48,7 @@
         {
           "id": "application_updates",
           "name": "Third-party application updates",
-          "summary": "Keeps the applications installed on each endpoint up to date, installing each update silently.",
+          "summary": "Keeps the applications installed on each endpoint up to date, installing each update silently, and holds one version back when you hide it until you show it again or a newer one is out.",
           "windows": {
             "supported": true,
             "note": "each vendor's own installer, including per-user apps and MSIX packages, and a portable program winget installed (never one unzipped by hand), and Visual Studio Build Tools 2022 and 2026, which are updated but never first-installed"
@@ -72,7 +72,7 @@
         {
           "id": "change_history",
           "name": "Change history",
-          "summary": "Records every update, install and fix sent to endpoints with its outcome, shows an install's output as it runs and lets you stop it, and flags the changes that need an operator.",
+          "summary": "Records every update, install and fix sent to endpoints with its outcome, shows an install's output as it runs and lets you stop it, cancels a change for the endpoints that have not started, and flags the changes that need an operator.",
           "windows": {
             "supported": true
           },
@@ -102,10 +102,10 @@
         {
           "id": "software_deployment",
           "name": "Install and remove software",
-          "summary": "Installs an application on endpoints silently and removes one that is installed. Deployable opens on a grid of categories over the whole winget index, each with what is on the fleet and owed an update, and a search across every app.",
+          "summary": "Installs an application on endpoints silently and removes one that is installed. Deployable opens on a grid of categories over the whole winget index, each with what is on the fleet and owed an update, and a search across every app. Endpoints ticked in the Endpoints list open Deploy with those endpoints chosen. A deployment can start on a number of endpoints, or on the ones with a tag, and wait for approval before the rest.",
           "windows": {
             "supported": true,
-            "note": "from the app catalog with each vendor's installer, and removes a copy installed for a single user"
+            "note": "from the app catalog with each vendor's installer, and removes a copy installed for a single user or an app from the Microsoft Store"
           },
           "linux": {
             "supported": true,
@@ -179,7 +179,7 @@
         {
           "id": "vulnerability_triage",
           "name": "Vulnerability triage",
-          "summary": "Lists the vulnerabilities of the fleet or of one endpoint by risk, filtered by severity, exploitation or exposure, opens one with its evidence and the endpoints it affects, sends its fix to one endpoint or all, and exports the list as CSV or JSON.",
+          "summary": "Lists the vulnerabilities of the fleet or of one endpoint by risk, filtered by severity, exploitation or exposure, opens one with its evidence and the endpoints it affects, sends its fix to one endpoint or all, shows how many endpoints are fixed and which failed or wait, with a retry or cancel for each, keeps a fixed endpoint listed for 90 days, and exports the list or one vulnerability's endpoints as CSV or JSON.",
           "windows": {
             "supported": true
           },
@@ -244,7 +244,7 @@
         {
           "id": "disa_benchmarks",
           "name": "DISA STIG benchmarks",
-          "summary": "Checks endpoints against the DISA STIG rules for the operating system and the applications it covers, exports a STIG Viewer checklist or a plan of action and milestones, and records a person's review of the rules no tool can check.",
+          "summary": "Checks endpoints against the DISA STIG rules for the operating system and the applications it covers, exports a STIG Viewer checklist for one endpoint, a group or the whole fleet, or an endpoint's plan of action and milestones, and records a person's review of the rules no tool can check.",
           "windows": {
             "supported": true,
             "checks_at_least": 1550
@@ -489,7 +489,7 @@
         {
           "id": "automations",
           "name": "Automations",
-          "summary": "Schedules work for endpoints, runs saved automations and keeps a library of baselines and scripts.",
+          "summary": "Schedules work for endpoints, on the whole fleet except the endpoints and tags you name if you like, tries a number of endpoints or the ones with a tag first, runs saved automations, an approved script on a repeating schedule among them, and keeps a library of baselines and scripts.",
           "windows": {
             "supported": true
           },

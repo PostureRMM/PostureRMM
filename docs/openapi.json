@@ -3,7 +3,7 @@
   "info": {
     "title": "PostureRMM Integration API",
     "description": "Access to a PostureRMM install, for scripts and integrations: reads, and the writes that pass the same server-side gates as the web UI.\n\nWithin v1 a release may only add: an operation, an optional input, a response field or an enum value. Clients ignore fields they do not know and treat an enum value they do not know as unknown. Lists answer in a `{data, pagination}` envelope; `page` is 1-indexed and `per_page` is clamped to 1-100. The fleet-wide lists (`GET /compliance-results`, `GET /vulnerabilities`) page by `cursor` instead: pass `pagination.next_cursor` back until it is `null`; `per_page` is 1-1000 and there is no total. Every error is `{error, message, details?}`.",
-    "version": "1.45.0"
+    "version": "1.46.0"
   },
   "paths": {
     "/api/v1/admin/bastion/cache-policy": {
@@ -643,81 +643,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SyncIntervalChangeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "A path or query parameter does not parse.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No credential, or one that is expired or revoked.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The key's role or group scope does not allow this call.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "format": "int64",
-                  "minimum": 0
-                },
-                "description": "Seconds to wait"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/catalog-verification": {
-      "get": {
-        "tags": [
-          "app-catalog"
-        ],
-        "summary": "The app catalog verification matrix",
-        "description": "A cell per Windows line and phase for each catalog app. Super admin only (spans Organizations); vendor QA read by `verify-catalog report`.",
-        "operationId": "get_catalog_verification",
-        "responses": {
-          "200": {
-            "description": "Every catalog app with its verification cells",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AppRow"
-                  }
                 }
               }
             }
@@ -1864,7 +1789,7 @@
           "alert-rules"
         ],
         "summary": "Create an alert rule",
-        "description": "Admin; audited. A group-limited key must name its own groups (403). 422: bad parameters or name, enabled with no enabled channel, a foreign target.",
+        "description": "Admin; audited. A group-limited key must name its own groups (403). 422: bad parameters or name, a foreign target.",
         "operationId": "create_alert_rule",
         "requestBody": {
           "content": {
@@ -5119,7 +5044,7 @@
           "changes"
         ],
         "summary": "Dispatch work to endpoints",
-        "description": "Admin only; `kind` picks the body; `403` outside the key's groups. Honours `Idempotency-Key`.",
+        "description": "Needs a role that can change endpoints; `kind` picks the body; `403` outside the key's groups, or for an item only an Admin may send. Honours `Idempotency-Key`.",
         "operationId": "create_change",
         "parameters": [
           {
@@ -5158,7 +5083,7 @@
             }
           },
           "400": {
-            "description": "The body is not JSON, or a value is not acceptable: an empty cart, no endpoints, a bad time, a canary size or expiry out of range",
+            "description": "The body is not JSON, or a value is not acceptable: an empty cart, no endpoints, a bad time, a canary size or expiry out of range, both a canary size and a canary tag, a tag that does not exist",
             "content": {
               "application/json": {
                 "schema": {
@@ -5340,7 +5265,7 @@
           "changes"
         ],
         "summary": "Discard the held remainder of a canary",
-        "description": "Whether it is running or awaiting approval. Admin only. `404` outside the Organization, `403` outside the key's groups, `422` no canary.",
+        "description": "Whether it is running or awaiting approval. Needs a role that can change endpoints. `404` outside the Organization, `403` outside the key's groups, `422` no canary.",
         "operationId": "canary_abort",
         "parameters": [
           {
@@ -5444,7 +5369,7 @@
           "changes"
         ],
         "summary": "Release the held remainder of a canary that is awaiting approval",
-        "description": "Admin only. `404` outside the Organization, `403` outside the key's groups, `422` no canary.",
+        "description": "Needs a role that can change endpoints. `404` outside the Organization, `403` outside the key's groups or for work only an Admin may send, `422` no canary.",
         "operationId": "canary_approve",
         "parameters": [
           {
@@ -5547,8 +5472,8 @@
         "tags": [
           "changes"
         ],
-        "summary": "Cancel a Change: its pending tasks and each endpoint's remaining chain steps",
-        "description": "Admin only. `404`/`403` as for a canary; a refusal writes nothing; a running task is kept.",
+        "summary": "Cancel a Change: pending tasks, remaining chain steps, and targets still held",
+        "description": "Needs a role that can change endpoints. `404`/`403` as for a canary; a refusal writes nothing; a running task is kept, and one that waits on its endpoint is asked back.",
         "operationId": "cancel_change",
         "parameters": [
           {
@@ -5564,7 +5489,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The pending tasks were cancelled; `0` when none was pending",
+            "description": "The pending tasks, the held targets and the restart asked for at deploy time are dropped, for good; `0` when there was none",
             "content": {
               "application/json": {
                 "schema": {
@@ -5999,7 +5924,7 @@
           "changes"
         ],
         "summary": "Cancel one queued task of a Change, and the rest of its own chain lane",
-        "description": "Admin only. `404` unknown Change or task, `403` outside key's groups, `409` no longer queued.",
+        "description": "Needs a role that can change endpoints. `404` unknown Change or task, `403` outside key's groups, `409` no longer queued.",
         "operationId": "cancel_change_task",
         "parameters": [
           {
@@ -6025,7 +5950,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The task was cancelled",
+            "description": "The task was cancelled, or the endpoint it waits on was asked to drop it",
             "content": {
               "application/json": {
                 "schema": {
@@ -6075,7 +6000,7 @@
             }
           },
           "409": {
-            "description": "The task is no longer pending, so it was left alone",
+            "description": "The task is no longer queued, or it waits on an endpoint that is offline, so it was left alone",
             "content": {
               "application/json": {
                 "schema": {
@@ -6113,7 +6038,7 @@
           "changes"
         ],
         "summary": "Stop one running install of a Change",
-        "description": "Admin only. Cancels steps queued behind it, asks the agent to stop (`signalled`); `409` if idle.",
+        "description": "Needs a role that can change endpoints. Cancels steps queued behind it, asks the agent to stop (`signalled`); `409` if idle.",
         "operationId": "stop_change_task",
         "parameters": [
           {
@@ -6948,7 +6873,7 @@
           "compliance"
         ],
         "summary": "Pin a profile to a version, or change the pin",
-        "description": "Operator or admin. The Organization follows that version, not the newest feed one. 404 when no such profile. Audited.",
+        "description": "The Organization follows that version, not the newest one. Needs a write role with organization-wide access; 403 when limited to groups. 404 when no such profile. Audited.",
         "operationId": "upsert_pin",
         "parameters": [
           {
@@ -7049,7 +6974,7 @@
           "compliance"
         ],
         "summary": "Remove a profile's pin so the Organization follows the newest version again",
-        "description": "Operator or admin. 404 when the profile has no pin. Audited.",
+        "description": "Needs a write role with organization-wide access; 403 when limited to groups. 404 when the profile has no pin. Audited.",
         "operationId": "delete_pin",
         "parameters": [
           {
@@ -8705,12 +8630,12 @@
         "tags": [
           "dashboard"
         ],
-        "summary": "Whether a patch freeze is in effect now",
-        "description": "Any role. An enabled Organization-wide maintenance window containing the current UTC time. While in effect, posture-action `do` is refused.",
+        "summary": "Whether every endpoint waits for a maintenance window now",
+        "description": "Any role. A whole-Organization window is enabled and no enabled window is open. A fix sent now is queued until one opens.",
         "operationId": "patch_freeze",
         "responses": {
           "200": {
-            "description": "Whether a freeze is in effect, and the windows that make it so",
+            "description": "Whether every endpoint waits, and the windows they wait for",
             "content": {
               "application/json": {
                 "schema": {
@@ -8885,7 +8810,7 @@
           {
             "name": "status",
             "in": "query",
-            "description": "`open`, `scheduled`, `snoozed`, `risk_accepted` or `done`. Any other value\nmatches nothing.",
+            "description": "`open`, `scheduled`, `snoozed`, `risk_accepted` or `done`. Any other value\nmatches nothing. `open` also lists a risk accepted for some endpoints and still\nopen on others; its `status` stays `risk_accepted`.",
             "required": false,
             "schema": {
               "type": "string"
@@ -8894,7 +8819,7 @@
           {
             "name": "category",
             "in": "query",
-            "description": "`patching`, `vulnerabilities`, `compliance`, `hardening`, `operations` or\n`deploy_software`. Any other value matches nothing.",
+            "description": "`patching`, `vulnerabilities`, `compliance`, `hardening`, `performance`, `operations` or\n`deploy_software`. Any other value matches nothing.",
             "required": false,
             "schema": {
               "type": "string"
@@ -9085,7 +9010,7 @@
           "posture-actions"
         ],
         "summary": "Change an action's status, owner or schedule, or accept its risk",
-        "description": "Admin only. Accepting covers the whole fleet (422 for a caller limited to groups), takes `risk_accept_expires` (default 12 months) and scores as a pass until that date, when it reopens. Audited.",
+        "description": "Admin only. Audited. Accepting is a fleet-wide pass, by default for 12 months; only `risk_accepted` takes a date and reason. If limited to groups, accepting, or ending what covers others' endpoints, is a 422.",
         "operationId": "patch_action",
         "parameters": [
           {
@@ -9387,7 +9312,7 @@
           "posture-actions"
         ],
         "summary": "Run an action's automatic fix on every endpoint it is open on",
-        "description": "Admin only. Needs `open`, `auto_fixable` and no patch freeze, else 400. Queued; answers the Change; becomes `scheduled`.",
+        "description": "Admin only. Needs `open` and `auto_fixable`, else 400. Outside a maintenance window its installs wait. Becomes `scheduled` if a Change was queued, else stays `open`; a partly accepted risk stays `risk_accepted`.",
         "operationId": "do_action",
         "parameters": [
           {
@@ -9911,7 +9836,7 @@
           "posture"
         ],
         "summary": "Set or clear posture-rule thresholds",
-        "description": "Admin only. All or nothing: every entry is checked first, and an unknown parameter or out-of-bounds value answers `400` and writes none. Audited.",
+        "description": "Super Admin only; 403 for a group-limited Admin. All or nothing: every entry is checked first, and an unknown parameter or out-of-bounds value answers `400` and writes none. Audited.",
         "operationId": "put_parameters",
         "requestBody": {
           "content": {
@@ -10527,7 +10452,7 @@
           "posture"
         ],
         "summary": "Set the Posture Score the Organization aims for",
-        "description": "Admin only. Audited. Answers the target as it now stands.",
+        "description": "Super Admin only; 403 for a group-limited Admin. Audited. Answers the target as it now stands.",
         "operationId": "put_posture_target",
         "requestBody": {
           "content": {
@@ -11823,7 +11748,7 @@
           "endpoints"
         ],
         "summary": "Add, remove or replace tags on many endpoints at once",
-        "description": "Operator or admin. Unknown or unwritable ids are skipped; `affected` counts those changed.",
+        "description": "Operator or admin. Unknown or unwritable ids are listed in `skipped`, and not in `affected`.",
         "operationId": "bulk_update_tags",
         "requestBody": {
           "content": {
@@ -17240,7 +17165,7 @@
           "startup-items"
         ],
         "summary": "Delete a startup item",
-        "description": "Admin only; writable group. Queues a task. `systemd_unit` and `rc_local` cannot be deleted.",
+        "description": "Admin only; writable group. Queues a task. `systemd_unit` and `rc_local` cannot be deleted. On Windows the agent must be connected (`503` if not), and a Microsoft item is refused.",
         "operationId": "delete_startup_item",
         "parameters": [
           {
@@ -17276,7 +17201,7 @@
             }
           },
           "400": {
-            "description": "The body is not JSON, or `item_name` or `item_type` is refused",
+            "description": "The body is not JSON, `item_name` or `item_type` is refused, or the item is Microsoft's on a Windows endpoint",
             "content": {
               "application/json": {
                 "schema": {
@@ -17344,6 +17269,26 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The endpoint's agent is not connected right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The agent did not answer in time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
           }
         }
       }
@@ -17354,7 +17299,7 @@
           "startup-items"
         ],
         "summary": "Disable a startup item",
-        "description": "Admin only; writable group. Queues a task: read the outcome from the task (`get_endpoint_task`).",
+        "description": "Admin only; writable group. Queues a task: read the outcome from `get_endpoint_task`. On Windows the agent must be connected (`503` if not), and a Microsoft item is refused.",
         "operationId": "disable_startup_item",
         "parameters": [
           {
@@ -17390,7 +17335,7 @@
             }
           },
           "400": {
-            "description": "The body is not JSON, or `item_name` or `item_type` is refused",
+            "description": "The body is not JSON, `item_name` or `item_type` is refused, or the item is Microsoft's on a Windows endpoint",
             "content": {
               "application/json": {
                 "schema": {
@@ -17451,6 +17396,26 @@
                 "description": "Seconds to wait"
               }
             },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The endpoint's agent is not connected right now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The agent did not answer in time.",
             "content": {
               "application/json": {
                 "schema": {
@@ -18857,7 +18822,7 @@
         "tags": [
           "groups"
         ],
-        "summary": "The acting Organization's groups, in path order",
+        "summary": "The acting Organization's groups, by name",
         "description": "Any role. Default page size 50.",
         "operationId": "list_groups",
         "parameters": [
@@ -18955,7 +18920,7 @@
           "groups"
         ],
         "summary": "Create a group",
-        "description": "Admin or super admin. Send `rules` to make it dynamic; it is evaluated in the background, so `member_count` may read 0 until the next read. Audited.",
+        "description": "Admin or super admin. Send `rules` to make it dynamic; it is evaluated in the background, so `member_count` may read 0 until the next read. A name is taken once in the Organization, whatever the letter case. Audited.",
         "operationId": "create_group",
         "requestBody": {
           "content": {
@@ -19008,8 +18973,18 @@
               }
             }
           },
+          "409": {
+            "description": "The request is well formed, but the resource is in a state that forbids it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The body is not a group, `rules` is not a rule, or `parent_id` is not a group of this Organization",
+            "description": "The body is not a group, or `rules` is not a rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -19139,7 +19114,7 @@
           "groups"
         ],
         "summary": "Delete a group",
-        "description": "Admin or super admin. Its endpoints become unassigned. 409 when it has subgroups or is the Unassigned group. Audited.",
+        "description": "Admin or super admin. Its endpoints become unassigned. 409 when it is the Unassigned group. Audited.",
         "operationId": "delete_group",
         "parameters": [
           {
@@ -19327,7 +19302,7 @@
             }
           },
           "422": {
-            "description": "The body is not a group change, `rules` is not a rule, or the parent is not a group of this Organization, is the group itself or sits under it",
+            "description": "The body is not a group change, or `rules` is not a rule",
             "content": {
               "application/json": {
                 "schema": {
@@ -19667,7 +19642,7 @@
             }
           },
           "422": {
-            "description": "The body is not an install key request",
+            "description": "The body is not an install key request, or `expires_at` has passed",
             "content": {
               "application/json": {
                 "schema": {
@@ -20821,7 +20796,7 @@
           "monitors"
         ],
         "summary": "Create a monitor",
-        "description": "Admin; audited. A group-limited key must name its own groups or endpoints (403). 422: a check the dialog refuses, no enabled channel, foreign targets.",
+        "description": "Admin; audited. A group-limited key must name its own groups or endpoints (403). 422: a check the dialog refuses, foreign targets.",
         "operationId": "create_monitor",
         "requestBody": {
           "content": {
@@ -21956,7 +21931,7 @@
           "network-discovery"
         ],
         "summary": "Create a scan config",
-        "description": "Admin, organization-wide; audited. 409: subnet already configured; 422: not an IPv4 network address with prefix 8 to 30, or a cron schedule that cannot fire.",
+        "description": "Admin, organization-wide; audited. 409: subnet already configured; 422: not an IPv4 network address with prefix 16 to 30, or a cron schedule that cannot fire.",
         "operationId": "create_scan_config",
         "requestBody": {
           "content": {
@@ -22751,7 +22726,7 @@
           "notification-channels"
         ],
         "summary": "Delete a notification channel",
-        "description": "Admin; organization-wide, else 403. Alert rules that used it lose it; its delivery history goes with it. Audited.",
+        "description": "Admin; organization-wide, else 403. Alert rules that used it lose it; its delivery history goes with it. 409 while a scheduled report uses it. Audited.",
         "operationId": "delete_channel",
         "parameters": [
           {
@@ -22808,6 +22783,16 @@
           },
           "404": {
             "description": "The named resource does not exist in the caller's Organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request is well formed, but the resource is in a state that forbids it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -23179,14 +23164,14 @@
         "tags": [
           "updates"
         ],
-        "summary": "Hide a Windows update",
-        "description": "Write access. A group-limited key hides only its endpoints (`scope` says); other ids: `404`.",
+        "summary": "Hide a Windows update, or one version of an app",
+        "description": "Write access. A group-limited key hides only its endpoints (`scope` says). An app is hidden at the version of the package named; a newer one is offered again. A Linux package id is `404`.",
         "operationId": "hide_update",
         "parameters": [
           {
             "name": "id",
             "in": "path",
-            "description": "Windows update id",
+            "description": "Windows update id or app package id",
             "required": true,
             "schema": {
               "type": "string",
@@ -23282,14 +23267,14 @@
         "tags": [
           "updates"
         ],
-        "summary": "Show a hidden Windows update again",
-        "description": "Write access. A group-limited key flips only its endpoints and keeps the listing. Windows only.",
+        "summary": "Show a hidden Windows or app update again",
+        "description": "Write access. A group-limited key reaches only its endpoints and keeps the listing; for an app version hidden for the whole Organization it is refused with `403`.",
         "operationId": "unhide_update",
         "parameters": [
           {
             "name": "id",
             "in": "path",
-            "description": "Windows update id",
+            "description": "Windows update id or app package id",
             "required": true,
             "schema": {
               "type": "string",
@@ -29199,7 +29184,7 @@
           "properties"
         ],
         "summary": "Create a property definition",
-        "description": "Admin or super admin. Params are checked (400, incl. WMI namespaces); 409 name taken; audited.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. Params are checked (400, incl. WMI namespaces); 409 name taken; audited.",
         "operationId": "create_property_definition",
         "requestBody": {
           "content": {
@@ -29383,7 +29368,7 @@
           "properties"
         ],
         "summary": "Replace a property definition",
-        "description": "Admin or super admin. Whole replace; the kind cannot change (400); 404 unknown, 409 name taken.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. Whole replace; the kind cannot change (400); 404 unknown, 409 name taken.",
         "operationId": "replace_property_definition",
         "parameters": [
           {
@@ -29495,7 +29480,7 @@
           "properties"
         ],
         "summary": "Delete a property definition",
-        "description": "Admin or super admin. Every value collected for it goes too. 404 if not this Organization's.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. Every value collected for it goes too. 404 if not this Organization's.",
         "operationId": "delete_property_definition",
         "parameters": [
           {
@@ -30517,8 +30502,8 @@
         "tags": [
           "posture-actions"
         ],
-        "summary": "Queue a Performance recommendation's one-click fix on the affected endpoints",
-        "description": "Admin only; 400 for an `action_key` with none. Deprecated: use `POST /api/v1/changes` with a `perf_fix` item.",
+        "summary": "Queue a Performance recommendation's one-click fix",
+        "description": "Admin only. One endpoint outside the caller's groups refuses it all (403); with no `endpoint_ids` that is any affected endpoint, so name your own. Deprecated: use `POST /api/v1/changes` with a `perf_fix` item.",
         "operationId": "dispatch",
         "parameters": [
           {
@@ -30545,7 +30530,7 @@
           }
         ],
         "requestBody": {
-          "description": "Optional. An empty or missing body acts on every affected endpoint",
+          "description": "Optional. An empty or missing body acts on every affected endpoint, and is refused when one is outside the caller's groups",
           "content": {
             "application/json": {
               "schema": {
@@ -30729,7 +30714,7 @@
           "reports"
         ],
         "summary": "Create a report definition, sections in report order",
-        "description": "Admin or super admin. 422: unknown section type, bad `severity` filter, or no sections or more than 15. Audited.",
+        "description": "Admin or super admin. 404: unknown `group_id`; 422: unknown section type, bad `severity` filter, or not 1 to 15 sections. Audited.",
         "operationId": "create_definition",
         "requestBody": {
           "content": {
@@ -30774,6 +30759,16 @@
           },
           "403": {
             "description": "The key's role or group scope does not allow this call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
             "content": {
               "application/json": {
                 "schema": {
@@ -30913,7 +30908,7 @@
           "reports"
         ],
         "summary": "Delete a report definition",
-        "description": "Admin or super admin. A template cannot be deleted (409); 404 when the id is not this Organization's. Audited.",
+        "description": "Admin or super admin. A template, or a report a schedule sends, cannot be deleted (409, naming the schedules); 404 when the id is not this Organization's. Audited.",
         "operationId": "delete_definition",
         "parameters": [
           {
@@ -31233,7 +31228,7 @@
           "reports"
         ],
         "summary": "Run a report definition and answer its PDF, over the key's own read scope",
-        "description": "Admin or super admin. Templates run too. 503 without PDF export; at most 5 a minute per user (429). Audited.",
+        "description": "Admin or super admin. Templates run too. 404 also when its group was deleted; 503 without PDF export; at most 30 a minute per user (429). Audited.",
         "operationId": "run_definition",
         "parameters": [
           {
@@ -31255,7 +31250,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "`attachment; filename=\"<report name>-<organization>-<date>.pdf\"`: the definition's own name and the Organization's name in kebab case, then the day it was generated in the Organization's default time zone (UTC when none is set)"
+                "description": "`attachment; filename=\"<report name>-<organization>-<date>.pdf\"`: the definition's own name, its group's name when it has one, and the Organization's name in kebab case, then the day it was generated in the Organization's default time zone (UTC when none is set)"
               },
               "Set-Cookie": {
                 "schema": {
@@ -31351,7 +31346,7 @@
           "reports"
         ],
         "summary": "Generate a report as a file, over the key's read scope",
-        "description": "Any role. CSV and JSON stream every row. 422: unknown `report_type`; 503: `pdf` without PDF export; 429 past 5 a minute. Audited.",
+        "description": "Any role. CSV and JSON stream every row. 404: a `group_id` the key may not read; 422: unknown `report_type`; 503: `pdf` without PDF export; 429 past 30 a minute. Audited.",
         "operationId": "generate_report",
         "requestBody": {
           "content": {
@@ -31371,7 +31366,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "`attachment; filename=\"<report title>-<organization>-<date>.<ext>\"`, such as `executive-summary-acme-ltd-2026-12-09.pdf`: the report's title and the Organization's name in kebab case, then the day it was generated in the Organization's default time zone (UTC when none is set)"
+                "description": "`attachment; filename=\"<report title>-<organization>-<date>.<ext>\"`, such as `executive-summary-acme-ltd-2026-12-09.pdf`: the report's title, the chosen group's name when there is one, and the Organization's name in kebab case, then the day it was generated in the Organization's default time zone (UTC when none is set)"
               },
               "Set-Cookie": {
                 "schema": {
@@ -31420,6 +31415,16 @@
           },
           "403": {
             "description": "The key's role or group scope does not allow this call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
             "content": {
               "application/json": {
                 "schema": {
@@ -31574,7 +31579,7 @@
           "reports"
         ],
         "summary": "Create a scheduled report",
-        "description": "Admin or super admin. Run under its author's read access and emailed to `recipients` (required for an email channel). A gone author is `last_status` `failed`. 422 on invalid input. Audited.",
+        "description": "Admin or super admin. Run under its author's read access and emailed to `recipients` (required for an email channel). A gone author is `last_status` `failed`. 404: unknown `group_id` or `report_definition_id`; 422: invalid input. Audited.",
         "operationId": "create_scheduled_report",
         "requestBody": {
           "content": {
@@ -31619,6 +31624,16 @@
           },
           "403": {
             "description": "The key's role or group scope does not allow this call.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The named resource does not exist in the caller's Organization.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32070,7 +32085,7 @@
           "scripts"
         ],
         "summary": "Create a script",
-        "description": "Admin or super admin. **Created `approved`**, runnable at once, as the user; no parameters. 400.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. **Created `approved`**, runnable at once, as the user; no parameters. 400.",
         "operationId": "create_script",
         "requestBody": {
           "content": {
@@ -32244,7 +32259,7 @@
           "scripts"
         ],
         "summary": "Change a script",
-        "description": "Admin or super admin. **Editing code, language or timeout sends it to `draft`**; 403 if linked.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. **Editing code, language or timeout sends it to `draft`**; 403 if linked.",
         "operationId": "update_script",
         "parameters": [
           {
@@ -32348,7 +32363,7 @@
           "scripts"
         ],
         "summary": "Approve a script that is waiting for approval",
-        "description": "Admin or super admin. Waiting linked copies are approved with it; 409 when it is not waiting.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. Waiting linked copies are approved with it; 409 when it is not waiting.",
         "operationId": "approve_script",
         "parameters": [
           {
@@ -32452,7 +32467,7 @@
           "scripts"
         ],
         "summary": "Archive a script",
-        "description": "Admin or super admin. Archiving is the removal (a script is never deleted); 404 if unknown.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. Archiving is the removal (a script is never deleted); 404 if unknown.",
         "operationId": "archive_script",
         "parameters": [
           {
@@ -32546,7 +32561,7 @@
           "scripts"
         ],
         "summary": "Promote a draft to approved",
-        "description": "Admin or super admin. Waiting linked copies follow where the caller is Admin; 409 not a draft.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. Waiting linked copies follow where the caller is Admin; 409 not a draft.",
         "operationId": "promote_script",
         "parameters": [
           {
@@ -32650,7 +32665,7 @@
           "scripts"
         ],
         "summary": "Reject a script that is waiting for approval",
-        "description": "Admin or super admin. It does not run; body optional (400 over 500 characters); 409 not waiting.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. It does not run; body optional (400 over 500 characters); 409 not waiting.",
         "operationId": "reject_script",
         "parameters": [
           {
@@ -32765,7 +32780,7 @@
           "scripts"
         ],
         "summary": "Bring an archived script back",
-        "description": "Admin or super admin. `approved` only if unedited since approval, else `draft`; 409 if live.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. `approved` only if unedited since approval, else `draft`; 409 if live.",
         "operationId": "unarchive_script",
         "parameters": [
           {
@@ -33203,168 +33218,6 @@
           },
           "404": {
             "description": "The named resource does not exist in the caller's Organization.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "format": "int64",
-                  "minimum": 0
-                },
-                "description": "Seconds to wait"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/settings/catalogue-age": {
-      "get": {
-        "tags": [
-          "settings"
-        ],
-        "summary": "The catalogue-age notice threshold",
-        "description": "Super admin only. Age measures the last data delivery, not Bastion connectivity.",
-        "operationId": "get_catalogue_age",
-        "responses": {
-          "200": {
-            "description": "The threshold and the last delivery",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogueAgeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "A path or query parameter does not parse.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No credential, or one that is expired or revoked.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The key's role or group scope does not allow this call.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "The key's request budget is spent. `Retry-After` carries the seconds.",
-            "headers": {
-              "Retry-After": {
-                "schema": {
-                  "type": "integer",
-                  "format": "int64",
-                  "minimum": 0
-                },
-                "description": "Seconds to wait"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "settings"
-        ],
-        "summary": "Set the catalogue-age notice threshold",
-        "description": "Super admin only. Raising it is a recorded choice; a longer outage still surfaces. Audited. Answers the threshold and last delivery.",
-        "operationId": "put_catalogue_age",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PutCatalogueAge"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "The threshold as set",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogueAgeResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "A path or query parameter does not parse.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No credential, or one that is expired or revoked.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The key's role or group scope does not allow this call.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "The request is well formed, and the server refuses to act on it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -34372,7 +34225,7 @@
           "tags"
         ],
         "summary": "Rename and recolour a tag",
-        "description": "Admin or super admin. Both are replaced (`color` left out clears it); 400, 404, 409 name taken.",
+        "description": "Admin or super admin. Both are replaced (`color` left out clears it); 400, 404, 409 name taken. A new name needs organization-wide access (403 when limited to groups); a new colour does not.",
         "operationId": "update_tag",
         "parameters": [
           {
@@ -34484,7 +34337,7 @@
           "tags"
         ],
         "summary": "Delete a tag",
-        "description": "Admin or super admin. A tag endpoints carry is refused (409) until `confirmed=true`.",
+        "description": "Admin or super admin with organization-wide access; 403 when limited to groups. A tag endpoints carry is refused (409) until `confirmed=true`.",
         "operationId": "delete_tag",
         "parameters": [
           {
@@ -38038,6 +37891,7 @@
           "critical_cve",
           "patch_failure",
           "disk_above",
+          "disk_failing",
           "av_disabled",
           "av_definitions_stale",
           "backup_failed",
@@ -38520,40 +38374,6 @@
           }
         ],
         "description": "A catalog entry with its package availability and the calling Organization's\ninstall rollup."
-      },
-      "AppRow": {
-        "type": "object",
-        "description": "One catalog app with its verification cells.",
-        "required": [
-          "app_id",
-          "winget_id",
-          "display_name",
-          "category",
-          "cells"
-        ],
-        "properties": {
-          "app_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "category": {
-            "type": "string",
-            "description": "The wire value, `other` for an app the catalogue files nowhere."
-          },
-          "cells": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CellView"
-            },
-            "description": "One per Windows line and phase, in `os_line`, `phase` order."
-          },
-          "display_name": {
-            "type": "string"
-          },
-          "winget_id": {
-            "type": "string"
-          }
-        }
       },
       "AppliedCopy": {
         "type": "object",
@@ -39491,7 +39311,8 @@
             "description": "`decommission`: a status change, so no task exists to poll.",
             "required": [
               "success",
-              "affected"
+              "affected",
+              "skipped"
             ],
             "properties": {
               "affected": {
@@ -39499,6 +39320,13 @@
                 "format": "int32",
                 "description": "Endpoints decommissioned.",
                 "minimum": 0
+              },
+              "skipped": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BulkSkipped"
+                },
+                "description": "Endpoints left as they were, each with the reason (see `BulkSkipped`)."
               },
               "success": {
                 "type": "boolean",
@@ -39535,7 +39363,7 @@
             }
           }
         ],
-        "description": "The outcome of a bulk action. `decommission` answers `affected`; every other\naction answers `tasks_created` and `skipped`."
+        "description": "The outcome of a bulk action. `decommission` answers `affected`, every other action\n`tasks_created`; both name the endpoints left out in `skipped`."
       },
       "BulkActionsRequest": {
         "type": "object",
@@ -39790,7 +39618,7 @@
       },
       "BulkSkipped": {
         "type": "object",
-        "description": "An endpoint a bulk action created no task for, or, for `vulnerability_scan`,\na part of the scan left out of an endpoint that was queued the rest.",
+        "description": "An endpoint a bulk action left out, or, for `vulnerability_scan`, a part of the scan left out\nof an endpoint that was queued the rest.",
         "required": [
           "endpoint_id",
           "reason"
@@ -39802,7 +39630,7 @@
           },
           "reason": {
             "type": "string",
-            "description": "Why its agent cannot run the task, or why the part was left out.\nHuman-readable, and it may change between releases."
+            "description": "Why: outside the caller's groups (an unknown id reads the same), an agent that cannot run\nthe task, or a part left out. Human-readable, and it may change between releases."
           }
         }
       },
@@ -39856,14 +39684,22 @@
         "description": "The outcome of a bulk tag change.",
         "required": [
           "success",
-          "affected"
+          "affected",
+          "skipped"
         ],
         "properties": {
           "affected": {
             "type": "integer",
             "format": "int32",
-            "description": "Endpoints changed. Ids outside the Organization or the caller's group\nscope are skipped without an error and not counted.",
+            "description": "Endpoints changed. The ones in `skipped` are not counted.",
             "minimum": 0
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BulkSkipped"
+            },
+            "description": "Endpoints left as they were, each with the reason (see `BulkSkipped`)."
           },
           "success": {
             "type": "boolean",
@@ -39947,12 +39783,30 @@
         "type": "object",
         "description": "What cancelling a Change did.",
         "required": [
-          "cancelled_tasks"
+          "cancelled_tasks",
+          "discarded_targets",
+          "asked_tasks",
+          "unreachable_tasks"
         ],
         "properties": {
+          "asked_tasks": {
+            "type": "integer",
+            "description": "Tasks that wait on their endpoint behind another one, which was asked to drop them. Each\nreads cancelled once its endpoint answers.",
+            "minimum": 0
+          },
           "cancelled_tasks": {
             "type": "integer",
             "description": "Pending tasks cancelled, across the Change's endpoints and their\nremaining chain steps. A task already running is not cancelled.",
+            "minimum": 0
+          },
+          "discarded_targets": {
+            "type": "integer",
+            "description": "Targets discarded while still held for a date, a maintenance window,\na canary approval or repository metadata. They never get a task.",
+            "minimum": 0
+          },
+          "unreachable_tasks": {
+            "type": "integer",
+            "description": "Tasks that wait on an endpoint that is offline or cannot drop one. Each may still run there.",
             "minimum": 0
           }
         }
@@ -39966,7 +39820,7 @@
         "properties": {
           "cancelled": {
             "type": "boolean",
-            "description": "Always `true`: a task that could not be cancelled answers an error."
+            "description": "Always `true`: a task that could not be cancelled answers an error. One that waits on its\nendpoint reads cancelled once the endpoint has dropped it."
           }
         }
       },
@@ -40272,92 +40126,6 @@
         ],
         "description": "What a `cart` request answered. `outcome` says which."
       },
-      "CatalogueAgeResponse": {
-        "type": "object",
-        "description": "The catalogue-age notice.",
-        "required": [
-          "warn_after_days",
-          "last_delivered_at"
-        ],
-        "properties": {
-          "last_delivered_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "When the Bastion last delivered content this install accepted. Null when\nnothing ever has."
-          },
-          "warn_after_days": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Whole days of catalogue age before the console shows its notice. 1 to\n3650. Default 14."
-          }
-        }
-      },
-      "CellView": {
-        "type": "object",
-        "description": "One cell of the matrix: an app on one Windows line, in one phase.",
-        "required": [
-          "os_line",
-          "phase",
-          "status",
-          "last_result_msg",
-          "silent_args_used",
-          "last_run_at",
-          "attempts",
-          "last_task_id"
-        ],
-        "properties": {
-          "attempts": {
-            "type": "integer",
-            "format": "int32",
-            "description": "How many times the cell has been run."
-          },
-          "last_result_msg": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "What the last run reported. Null before the first run."
-          },
-          "last_run_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time",
-            "description": "Null before the first run."
-          },
-          "last_task_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "The task of the last run. Null unless that task is in the caller's\nOrganization scope."
-          },
-          "os_line": {
-            "type": "string",
-            "description": "`windows_10` or `windows_11`: a Windows line, not an OS family."
-          },
-          "phase": {
-            "type": "string",
-            "description": "`install` or `uninstall`."
-          },
-          "silent_args_used": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "The silent-install arguments the last run used. Null before the first run."
-          },
-          "status": {
-            "type": "string",
-            "description": "`untested`, `passed`, `failed` or `skipped`."
-          }
-        }
-      },
       "ChangeCreatedResponse": {
         "type": "object",
         "description": "What a `patch`, `app_install`, `win_update` or `app_uninstall` request made.",
@@ -40427,7 +40195,8 @@
               "integer",
               "null"
             ],
-            "format": "int32"
+            "format": "int32",
+            "description": "How many endpoints go first. `0`: the Change starts with a tag and no endpoint of it\ncarries that tag, so all are held."
           },
           "canary_state": {
             "oneOf": [
@@ -40718,6 +40487,14 @@
                 "format": "int32",
                 "description": "Run on this many endpoints first and hold the rest for approval\n(`POST /changes/{id}/canary/approve`). At least 1. Default: no canary."
               },
+              "canary_tag_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "Run on the endpoints that carry this tag first, in place of a number, and hold the\nrest for approval. When none of them carries it, all are held. Not with `canary_size`."
+              },
               "confirm_dangerous": {
                 "type": "boolean",
                 "description": "The acknowledgement that arms both withheld cases. Default false."
@@ -40937,6 +40714,7 @@
           "chained_install",
           "cart",
           "perf_fix",
+          "restart",
           "message"
         ]
       },
@@ -41335,7 +41113,8 @@
             "items": {
               "type": "string",
               "format": "uuid"
-            }
+            },
+            "description": "Who the alert is sent to. A rule with none shows its alerts in the app only."
           },
           "condition_params": {
             "type": [
@@ -41367,7 +41146,7 @@
               "boolean",
               "null"
             ],
-            "description": "Default true. An enabled rule needs at least one enabled channel in\n`channel_ids`."
+            "description": "Default true."
           },
           "endpoint_ids": {
             "type": "array",
@@ -41829,6 +41608,14 @@
               "null"
             ]
           },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The group whose endpoints the report covers. Leave it out for all endpoints."
+          },
           "name": {
             "type": "string",
             "description": "1 to 255 characters."
@@ -41860,6 +41647,14 @@
             ],
             "format": "int32",
             "description": "At least 1."
+          },
+          "canary_tag_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Start with every endpoint that carries this tag instead of a number of them; when none does,\na run holds everyone for approval. Refused together with `canary_size`."
           },
           "clock": {
             "$ref": "#/components/schemas/ScheduleClockWire",
@@ -42079,14 +41874,6 @@
           "name": {
             "type": "string",
             "description": "1 to 255 characters."
-          },
-          "parent_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "A group of this Organization to put the new group under. Omit or null\nfor the top level."
           },
           "rules": {
             "type": [
@@ -42331,7 +42118,8 @@
             "items": {
               "type": "string",
               "format": "uuid"
-            }
+            },
+            "description": "Who the alert is sent to. A monitor with none shows its alerts in the app only."
           },
           "check": {
             "type": "object",
@@ -42356,7 +42144,7 @@
               "boolean",
               "null"
             ],
-            "description": "Default true. An enabled monitor needs at least one enabled channel in\n`channel_ids`."
+            "description": "Default true."
           },
           "endpoint_ids": {
             "type": "array",
@@ -42494,7 +42282,7 @@
           },
           "subnet_cidr": {
             "type": "string",
-            "description": "The network to scan, `A.B.C.D/N`: an IPv4 network address (host bits zero)\nwith a prefix of 8 to 30."
+            "description": "The network to scan, `A.B.C.D/N`: an IPv4 network address (host bits zero)\nwith a prefix of 16 to 30."
           }
         },
         "additionalProperties": false
@@ -42632,10 +42420,18 @@
           },
           "format": {
             "$ref": "#/components/schemas/ReportFormat",
-            "description": "`pdf` is refused (422) on a server built without PDF export."
+            "description": "A `custom` report is `pdf` only. A server built without PDF export refuses `pdf` (422)."
           },
           "frequency": {
             "$ref": "#/components/schemas/ScheduleFrequencyWire"
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The group whose endpoints the report covers, within what its author may read when it runs.\nLeave it out for all endpoints."
           },
           "name": {
             "type": "string",
@@ -42651,11 +42447,19 @@
             "items": {
               "type": "string"
             },
-            "description": "Email addresses. An email channel needs at least one; any other channel delivers\nwithout them."
+            "description": "Email addresses. An email channel needs at least one, all valid; any other delivers\nwithout them."
+          },
+          "report_definition_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The report definition to send, this Organization's own or a template. Required when\n`report_type` is `custom`, refused (422) with any other."
           },
           "report_type": {
             "type": "string",
-            "description": "The catalog report to generate: one of the `report_type` values of\n`POST /reports/generate`."
+            "description": "The catalog report to generate: one of the `report_type` values of\n`POST /reports/generate`, or `custom` with `report_definition_id`."
           },
           "timezone": {
             "type": "string",
@@ -43415,7 +43219,7 @@
           "av_disabled_count": {
             "type": "integer",
             "format": "int64",
-            "description": "Endpoints with an antivirus provider whose real-time protection is off."
+            "description": "Endpoints where Defender or another antivirus product reports real-time protection off and\nnone reports it on."
           },
           "backup_failed_count": {
             "type": "integer",
@@ -43848,6 +43652,7 @@
           "day_of_month",
           "respect_maintenance_windows",
           "canary_size",
+          "canary_tag_id",
           "offline_expiry_secs",
           "minimum_release_age_days",
           "next_run_at",
@@ -43864,6 +43669,14 @@
             ],
             "format": "int32",
             "description": "Deploy to this many endpoints first, and the rest once they succeed."
+          },
+          "canary_tag_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Deploy to the endpoints that carry this tag first, and hold the rest for approval. Never set\ntogether with `canary_size`."
           },
           "clock": {
             "$ref": "#/components/schemas/ScheduleClockWire",
@@ -44119,6 +43932,26 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "Run an approved library script on every endpoint in scope, on every run. A script that\nneeds a value typed in is refused. One that is no longer approved is skipped by the run.",
+            "required": [
+              "script_id",
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "run_script"
+                ]
+              },
+              "script_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
           }
         ],
         "description": "One rule of a deployment policy. Rules run in order, and each re-checks the\nfleet on every run, so a policy deploys only what an endpoint still needs."
@@ -44140,6 +43973,22 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "except_endpoint_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Endpoints the whole fleet leaves out. Only with `whole_fleet`."
+          },
+          "except_tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Tags the whole fleet leaves out: every endpoint carrying one, now and as tags change. Only\nwith `whole_fleet`. A tag named here cannot be deleted."
           },
           "group_ids": {
             "type": "array",
@@ -44799,7 +44648,7 @@
       },
       "DiscoveredStatusWire": {
         "type": "string",
-        "description": "Where a discovered device is in its triage.",
+        "description": "Where a discovered device is in its triage: `new`, or `known` once recognised. `acknowledged` is\nstill accepted and means `known`: it is stored and answered as `known`.",
         "enum": [
           "new",
           "acknowledged",
@@ -46802,7 +46651,7 @@
       },
       "FreezeWindowResponse": {
         "type": "object",
-        "description": "A patch freeze window in effect now.",
+        "description": "A maintenance window the whole Organization waits for.",
         "required": [
           "id",
           "name",
@@ -46842,6 +46691,14 @@
         "properties": {
           "format": {
             "$ref": "#/components/schemas/ReportFormat"
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The group whose endpoints the report covers, narrowed to what the key may read. Leave it\nout for all endpoints."
           },
           "report_type": {
             "type": "string",
@@ -46886,9 +46743,7 @@
         "required": [
           "id",
           "name",
-          "parent_id",
           "description",
-          "path",
           "is_dynamic",
           "is_system",
           "rules",
@@ -46922,25 +46777,10 @@
           "member_count": {
             "type": "integer",
             "format": "int64",
-            "description": "Endpoints in the group right now (decommissioned ones are not counted):\nthe number the Groups page shows."
+            "description": "Endpoints in the group right now that you can see: the number the Groups page shows.\nDecommissioned ones are not counted."
           },
           "name": {
             "type": "string"
-          },
-          "parent_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "The group this one sits under. Null at the top level."
-          },
-          "path": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "Where the group sits, for example `/Servers/Web`. Set when the group is\ncreated."
           },
           "rules": {
             "type": [
@@ -47003,6 +46843,23 @@
           }
         }
       },
+      "HeldCustomRole": {
+        "type": "object",
+        "description": "A role the Organization made itself, as held by a user.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "HideReach": {
         "type": "string",
         "description": "How far a hide or unhide reached.",
@@ -47023,7 +46880,7 @@
           "endpoints": {
             "type": "integer",
             "format": "int64",
-            "description": "Endpoints whose row for this update changed state.",
+            "description": "Endpoints the update left (hide) or came back to (unhide).",
             "minimum": 0
           },
           "listing_changed": {
@@ -48226,13 +48083,19 @@
           "total_online",
           "total_critical_vulns",
           "avg_compliance",
+          "compliance_endpoints",
           "total_open_alerts"
         ],
         "properties": {
           "avg_compliance": {
             "type": "number",
             "format": "double",
-            "description": "Mean of the Organizations' `compliance_percent`, weighted by endpoint count, one decimal.\nNot the Posture Score (see the per-Organization summary)."
+            "description": "Mean compliance over the `compliance_endpoints` measured endpoints, one decimal. Not the\nPosture Score (see the per-Organization summary). 0 when none was measured."
+          },
+          "compliance_endpoints": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many endpoints `avg_compliance` covers. 0 means not measured, not 0% compliant."
           },
           "total_critical_vulns": {
             "type": "integer",
@@ -48266,9 +48129,15 @@
           "online_count",
           "critical_vuln_count",
           "compliance_percent",
+          "compliance_endpoints",
           "open_alert_count"
         ],
         "properties": {
+          "compliance_endpoints": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many endpoints `compliance_percent` covers. 0 means not measured, not 0% compliant."
+          },
           "compliance_percent": {
             "type": "number",
             "format": "double",
@@ -48302,7 +48171,7 @@
       },
       "MuteDuration": {
         "type": "string",
-        "description": "How long a mute lasts.",
+        "description": "How long a mute lasts. `until_acked` lasts until someone unmutes the rule: acknowledging its\nalerts does not end it.",
         "enum": [
           "1h",
           "24h",
@@ -49929,7 +49798,7 @@
       },
       "PatchFreezeResponse": {
         "type": "object",
-        "description": "Whether a fleet-wide patch freeze is in effect.",
+        "description": "Whether every endpoint waits for a maintenance window.",
         "required": [
           "active",
           "windows"
@@ -49937,20 +49806,20 @@
         "properties": {
           "active": {
             "type": "boolean",
-            "description": "True when `windows` is not empty. A posture action's `do` is refused\nwhile it is."
+            "description": "True when every endpoint is waiting: `windows` is not empty. A fix sent\nnow is accepted and waits until a window opens."
           },
           "windows": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FreezeWindowResponse"
             },
-            "description": "The enabled windows that cover the whole Organization (no group, no\nendpoint target) and contain the current UTC time and weekday."
+            "description": "The enabled windows that cover the whole Organization, while no enabled\nwindow is open. Each is read in its own time zone."
           }
         }
       },
       "PatchPostureActionRequest": {
         "type": "object",
-        "description": "A change to an action. A field left out stays as it is; the fields that can\nbe cleared also take an explicit `null`.",
+        "description": "A change to an action. A field left out stays as it is; the fields that can be cleared also take\nan explicit `null`. Moving an accepted risk to another status clears its date and reason.",
         "properties": {
           "owner_user_id": {
             "type": [
@@ -49966,14 +49835,14 @@
               "null"
             ],
             "format": "date",
-            "description": "The day an accepted risk lapses and is reviewed. With `status: risk_accepted`, left out or\n`null` it is 12 months from today; an acceptance always has one."
+            "description": "The day an accepted risk lapses and is reviewed. Needs `status: risk_accepted`: sent without\nit, `null` included, answers `422`. Left out or `null` with it, 12 months from today."
           },
           "risk_accept_reason": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Why the risk is accepted. It is audited with the acceptance."
+            "description": "Why the risk is accepted, audited with the acceptance. Needs `status: risk_accepted`: sent\nwithout it, `null` included, answers `422`."
           },
           "scheduled_at": {
             "type": [
@@ -50023,7 +49892,7 @@
           "critical": {
             "type": "integer",
             "format": "int64",
-            "description": "Severity breakdown of the missing and approved updates."
+            "description": "Severity breakdown of the missing, approved and failed updates."
           },
           "failed": {
             "type": "integer",
@@ -50442,6 +50311,8 @@
           "subtitle",
           "gain_points",
           "affected_count",
+          "open_affected_count",
+          "open_gain_points",
           "effort",
           "impact",
           "status",
@@ -50494,7 +50365,7 @@
           },
           "category": {
             "type": "string",
-            "description": "`patching`, `vulnerabilities`, `compliance`, `hardening`, `operations` or\n`deploy_software`. Treat an unknown value as unknown."
+            "description": "`patching`, `vulnerabilities`, `compliance`, `hardening`, `performance`, `operations` or\n`deploy_software`. Treat an unknown value as unknown."
           },
           "completed_at": {
             "type": [
@@ -50512,7 +50383,7 @@
           },
           "freeze_hold": {
             "type": "boolean",
-            "description": "A patch freeze window that covers the whole Organization is in effect now,\nand the action is a patching, vulnerabilities or hardening one."
+            "description": "A fix sent now waits until a maintenance window opens: every endpoint is\noutside its window. Never true for a fix that is a script."
           },
           "gain_points": {
             "type": "number",
@@ -50534,6 +50405,16 @@
           "no_fix": {
             "type": "boolean",
             "description": "A CVE action none of whose open findings has a fix, as the last pass found it: the row reads\n\"Accept risk for CVE-…\" with \"No fix available\". `false` for other kinds."
+          },
+          "open_affected_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Endpoints that still have the finding and that the risk acceptance does not cover. Above 0\nonly for a risk accepted for some endpoints, which `status=open` then lists too."
+          },
+          "open_gain_points": {
+            "type": "number",
+            "format": "double",
+            "description": "Points that fixing `open_affected_count` endpoints recovers. `gain_points` is then the\nshare the acceptance already grants."
           },
           "owner_user_id": {
             "type": [
@@ -51144,6 +51025,13 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the services running in a Windows service host (`svchost.exe`). Absent on any\nother process, on older agents, and when the endpoint could not read them."
           },
           "start_time_unix": {
             "type": "integer",
@@ -51957,21 +51845,6 @@
         },
         "additionalProperties": false
       },
-      "PutCatalogueAge": {
-        "type": "object",
-        "description": "The threshold to set.",
-        "required": [
-          "warn_after_days"
-        ],
-        "properties": {
-          "warn_after_days": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Whole days, 1 to 3650. Outside that answers `422`."
-          }
-        },
-        "additionalProperties": false
-      },
       "PutDetection": {
         "type": "object",
         "description": "How endpoints running the app are recognized.",
@@ -52653,6 +52526,7 @@
           "name",
           "description",
           "sections",
+          "group_id",
           "is_template",
           "created_at",
           "updated_at"
@@ -52668,6 +52542,14 @@
               "null"
             ],
             "description": "Null when none was given."
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The group whose endpoints the report covers. Null covers all endpoints. A group deleted\nsince keeps its id here, and the report does not run until another is chosen."
           },
           "id": {
             "type": "string",
@@ -53299,7 +53181,7 @@
           },
           "subnet_cidr": {
             "type": "string",
-            "description": "The network scanned, `A.B.C.D/N`, prefix 8 to 30."
+            "description": "The network scanned, `A.B.C.D/N`, prefix 16 to 30."
           },
           "updated_at": {
             "type": "string",
@@ -53575,7 +53457,9 @@
           "id",
           "name",
           "report_type",
+          "report_definition_id",
           "format",
+          "group_id",
           "notification_channel_id",
           "frequency",
           "execution_time",
@@ -53629,6 +53513,14 @@
           "frequency": {
             "$ref": "#/components/schemas/ScheduleFrequencyWire"
           },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The group whose endpoints the report covers. Null covers all endpoints. A group deleted\nsince keeps its id here, and every run fails until another is chosen."
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -53677,9 +53569,17 @@
               "type": "string"
             }
           },
+          "report_definition_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The report definition it sends. Null unless `report_type` is `custom`."
+          },
           "report_type": {
             "type": "string",
-            "description": "The catalog report it generates (see `POST /reports/generate`)."
+            "description": "The catalog report it generates (see `POST /reports/generate`), or `custom` for the\nreport `report_definition_id` names."
           },
           "timezone": {
             "type": "string",
@@ -54166,7 +54066,7 @@
           },
           "status": {
             "type": "string",
-            "description": "`running`, `stopped`, `paused`, `start_pending`, `stop_pending`,\n`continue_pending` or `pause_pending`. Treat any other value as unknown."
+            "description": "`running`, `stopped`, `paused`, `start_pending`, `stop_pending`,\n`continue_pending` or `pause_pending`; on Linux also `failed` and `exited`. Treat any other\nvalue as unknown."
           }
         }
       },
@@ -54621,6 +54521,7 @@
           "already_installed",
           "no_payload_for_target",
           "not_applicable",
+          "endpoint_paused",
           "agent_cannot_run",
           "local_policy_refuses",
           "no_target_user",
@@ -56280,6 +56181,14 @@
             ],
             "description": "An explicit `null` clears it."
           },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The group whose endpoints the report covers. An explicit `null` covers all endpoints."
+          },
           "name": {
             "type": [
               "string",
@@ -56521,20 +56430,12 @@
             ],
             "description": "1 to 255 characters."
           },
-          "parent_id": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "description": "The group to move this one under. An explicit `null` moves it to the top\nlevel. A group cannot go under itself or one of its own subgroups."
-          },
           "rules": {
             "type": [
               "object",
               "null"
             ],
-            "description": "An object makes the group dynamic with that rule (shape on `POST /groups`); an explicit\n`null` makes it static and drops the members the rule found."
+            "description": "An object makes the group dynamic with that rule (shape on `POST /groups`); an explicit\n`null` makes it static and drops the members the rule found. Making a static group dynamic\nmoves the endpoints placed in it to Unassigned, and install keys naming it then name none."
           }
         },
         "additionalProperties": false
@@ -57044,6 +56945,14 @@
               }
             ]
           },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The group whose endpoints the report covers. An explicit `null` covers all endpoints."
+          },
           "name": {
             "type": [
               "string",
@@ -57067,11 +56976,20 @@
             },
             "description": "Replaces the recipients: at least one while the channel is an email channel."
           },
+          "report_definition_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The report definition to send; the schedule's `report_type` must be, or become, `custom`."
+          },
           "report_type": {
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "A catalog report clears `report_definition_id`."
           },
           "timezone": {
             "type": [
@@ -57146,7 +57064,8 @@
             "type": [
               "object",
               "null"
-            ]
+            ],
+            "description": "The settings to change: `branding.company_name` (null or empty clears it) and the switches\n`self_service_hardening_enabled` and `performance_warnings_enabled`. One left out stays as\nit is. Any other key, or a value of the wrong type, is a 422 that names it."
           }
         }
       },
@@ -57256,7 +57175,8 @@
           "role": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/RoleWire"
+                "$ref": "#/components/schemas/RoleWire",
+                "description": "A built-in role. It replaces a custom role the user holds, `helpdesk` included."
               },
               {
                 "type": "null"
@@ -57590,6 +57510,17 @@
             "type": "string",
             "format": "date-time"
           },
+          "custom_role": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HeldCustomRole",
+                "description": "The custom role the user holds. Absent when they hold a built-in one."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "display_name": {
             "type": [
               "string",
@@ -57652,7 +57583,8 @@
             ]
           },
           "role": {
-            "$ref": "#/components/schemas/RoleWire"
+            "$ref": "#/components/schemas/RoleWire",
+            "description": "The built-in role. `helpdesk` when `custom_role` is present: that role then decides."
           },
           "scope_group_ids": {
             "type": [
@@ -58210,7 +58142,7 @@
     },
     {
       "name": "app-catalog",
-      "description": "The install-wide app catalog, deploying an entry, enabling entries in bulk, an Organization's icon for an entry, and its verification matrix"
+      "description": "The install-wide app catalog, deploying an entry, enabling entries in bulk, and an Organization's icon for an entry"
     },
     {
       "name": "audit-log",
@@ -58350,7 +58282,7 @@
     },
     {
       "name": "settings",
-      "description": "The installation's operational settings: data retention, the catalogue-age notice and the brand"
+      "description": "The installation's operational settings: data retention and the brand"
     },
     {
       "name": "software",

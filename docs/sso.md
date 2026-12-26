@@ -42,6 +42,7 @@ operator guide is [PRODUCTION.md](PRODUCTION.md).
   without either. Each section below says how its provider behaves.
 - **Who gets in.** PostureRMM looks for the user by linked `sub`; failing that,
   by verified email among the organization's users, and links them on the way.
+  Letter case does not matter: `Pat.Smith@corp.com` is `pat.smith@corp.com`.
   If nobody matches, **Auto-provision new users on first sign-in** creates a
   user with the **Auto-provision role** (Admin, Operator, Helpdesk or Auditor);
   with it off, only existing users can sign in. An email that belongs to a user
@@ -51,6 +52,9 @@ operator guide is [PRODUCTION.md](PRODUCTION.md).
   a first sign-in links by was always set by an administrator, SCIM, an
   invitation or the identity provider. Change one from Users, before the person
   first signs in by SSO.
+  An older install can hold two accounts whose addresses differ only by letter
+  case. Each still signs in with its exact spelling. To keep one, delete the
+  spare one in Users: the next sign-in links to the account that is left.
 - **Allowed email domains.** A comma or newline separated list, required with
   auto-provision (a save without one is refused). Matching by email and
   auto-provisioning accept only an email whose domain, after the last `@`, is
@@ -88,6 +92,12 @@ says what went wrong and what to check (the time is on hover), whenever the
 latest single sign-on attempt failed and none has worked since. The audit log
 keeps the exact class.
 
+To stop using a provider, open its editor and choose **Remove**. The settings and
+the stored secret are deleted and the row reads **Not configured** again. Users
+stay, with their roles, but someone who only ever signed in this way needs a
+password. If you set a provider up again, people are matched by verified email at
+their next sign-in, as on their first.
+
 ## Map groups to roles
 
 Under **Groups to roles** add rows of provider group and role. On every sign-in
@@ -102,6 +112,10 @@ the token spells it: Entra sends group object IDs, not names.
   **Refuse sign-in when no group matches** is ticked.
 - **Super Admin cannot be mapped**, and a Super Admin's role is never changed
   by a sign-in.
+- **The mapped role replaces a custom role.** Someone who holds a custom role
+  you gave them, and whose groups give Helpdesk (by a row or as the
+  auto-provision role), becomes Helpdesk at their next sign-in or SCIM push.
+  Any other mapped role does the same.
 - If the token carries no groups (Entra drops them past 150), the user matches
   nothing.
 - An **add-on permission** is not like the role: a user gets it from every
@@ -200,6 +214,9 @@ PostureRMM redirect URI and scopes `openid email profile`.
   **IdP CA certificate**. It is trusted in addition to the public CAs, and a
   save is refused if it holds no valid certificate. Leave it blank otherwise.
   There is no option to skip certificate verification.
+- The stored client secret is only sent to the provider it was saved for. After
+  you change the issuer URL or the CA certificate, even to replace an expired
+  one, type the secret again.
 
 ## Provision users and groups with SCIM
 
@@ -213,6 +230,8 @@ PostureRMM, which never calls out.
    shown once; only a hash is stored). Then open **Edit**,
    tick **Enable user provisioning** (greyed out until a token exists) and save.
    **Rotate token** replaces it and the old one stops working at once.
+   **Revoke token** deletes it and switches provisioning off: the provider is
+   refused from then on, and the users and groups it made stay.
 2. At the provider, use the **SCIM base URL** shown in that editor
    (`<public URL>/scim/v2`) as the tenant URL and the token as the secret
    (bearer). In Entra ID this is an enterprise application's Provisioning →
@@ -224,7 +243,9 @@ PostureRMM, which never calls out.
    `externalId` (Entra's object id, which is what its tokens carry). The first
    matching row sets the role and every matching row adds its permissions, as at
    sign-in, but at once and on every membership change. A person in no mapped
-   group gets the auto-provision role, or read-only if SSO is not set up. The
+   group gets the auto-provision role, or read-only if SSO is not set up, also
+   when **Refuse sign-in when no group matches** is ticked: leaving the last
+   mapped group takes the old role away at once. The
    **User provisioning** editor says which of these applies: how many groups
    the mapping holds, the role a person starts with when it holds none, and
    whether **Single sign-on** is Off, with a link to its editor.
@@ -232,8 +253,10 @@ PostureRMM, which never calls out.
 What it does and does not do:
 
 - **Deactivating** a user (Entra's `active: false`, or a delete) disables the
-  account and revokes its sessions and API keys immediately. Reactivating turns
-  the account on; the old credentials stay revoked.
+  account and revokes its sessions, its API keys in every organization, and any
+  unused invitation link immediately. An invited person who has not signed in yet
+  loses the link too. Reactivating turns the account on; the old credentials stay
+  revoked.
 - A person who already has an account is **matched by email** inside the
   organization and adopted, never duplicated. Their first sign-in through your
   OIDC provider uses the same account.
@@ -258,7 +281,9 @@ and nothing else.
    service account's DN and password. Plain-text LDAP is not offered, and the
    domain controller's certificate is always verified. If it was issued by an
    internal CA, paste that CA's certificate (PEM); with a CA set, only that CA is
-   trusted. The certificate must name the host you typed.
+   trusted. The certificate must name the host you typed. After a change of host,
+   port or CA certificate, type the password again: the stored one is only sent
+   to the server it was saved for.
 3. **Test connection** runs the real connection with the boxes' values and
    saves nothing. It reports whether the host answered, the certificate was
    trusted, the service account bound and the base DN was readable.
@@ -286,5 +311,7 @@ How it behaves:
   page also reads **On, last sign-in failed**, with the fix to try, until a
   directory sign-in works.
 - Only one organization can have directory sign-in enabled at a time.
+- **Remove**, in the editor, deletes the settings and the stored password. Users
+  stay, but someone who only ever signed in this way needs a password.
 - Kerberos single sign-on (no password prompt on a domain-joined PC) is not
   supported.

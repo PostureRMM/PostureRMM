@@ -28,7 +28,9 @@ on it.
    so a Helpdesk user's key sees only what that user sees in the console.
 4. Leave **Allow AI writes** unticked (see [Letting an AI client make
    changes](#letting-an-ai-client-make-changes)).
-5. Copy the key (`frt_…`). It is shown once.
+5. Copy the key (`frt_…`). It is shown once. The same window has the **AI client address** to copy,
+   the `https://<your-host>/mcp` used below, when the server's public URL is set. The **API keys** page
+   names it too.
 
 A new key expires after 90 days; pick a shorter lifetime if the AI client needs
 it for less. Revoke the key from the same card when you are done. A key made through
@@ -179,7 +181,7 @@ stops them, and nothing the server could ask the model to confirm would.
 | `remediate_endpoint_safe` | Without `confirm`, counts the safe fixes. With it, queues them as a Change that edits the endpoint's configuration |
 | `run_posture_action` | Runs a recommended action's automatic fix on every endpoint it is open on |
 | `remediate_posture_action` | Applies a compliance or hardening fix on every endpoint it is failing on, or on those listed. A dangerous fix is never run: it waits for you in the console |
-| `cancel_change` | Cancels a Change's pending tasks. A running task is not stopped |
+| `cancel_change` | Cancels a Change's pending tasks and discards its targets that were still held for a date, a maintenance window or a canary approval; they never run. An endpoint that holds a task of it behind another is asked to drop that task, which can still run where the endpoint is offline. A running task is not stopped |
 | `stop_change_task` | Stops one running install of a Change, and cancels the steps queued behind it. An install that has started is not killed: it finishes and its result says what was installed |
 | `revert_change`, `revert_change_target` | Undoes the fixes a Change applied, or the one on a machine, as a new Change that edits the machines' configuration back. A revert of several machines, of a fix that was verified as working, or that could cut off remote access waits for you in the console |
 | `approve_canary`, `abort_canary` | Releases, or discards, the held remainder of a canary Change |
