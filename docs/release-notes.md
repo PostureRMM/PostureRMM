@@ -2,7 +2,52 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.46.0](#v1.46.0) · [1.45.0](#v1.45.0) · [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.47.0](#v1.47.0) · [1.46.0](#v1.46.0) · [1.45.0](#v1.45.0) · [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.47.0"></a>
+
+## Version 1.47.0
+
+PostureRMM now gives a fairer posture score, says plainly what holds a device back, and installs the Windows Malicious Software Removal Tool.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+Upgrade your agents after the server: the Removal Tool and some of the fixes below need the new agent.
+
+### New
+
+- **Install the Windows Malicious Software Removal Tool (KB890830).** Microsoft's monthly release is now an update you can send, like any other. It scans the endpoint without showing a window. If malicious software is still there afterwards, the task fails and names the tool's log.
+- **Accept a risk from the device.** When a rule fails on a device, an Admin can choose Accept risk right there, with only that device ticked. The device then says until when the risk is accepted, and by whom, and its score follows within moments instead of an hour.
+- **Restart choice for mixed updates.** One app installed for a single person no longer hides the restart choice for everything else you ticked. The dialog names the apps that do not wait for the restart.
+
+### Fixed
+
+- **A console tab left open used more and more memory.** Lists that refresh by themselves, such as Changes and Endpoints, now stay at a steady size for as long as the tab is open.
+- **Updates promised a restart that never came.** The Update dialog now separates updates that always restart Windows from those that only might. An endpoint reads "Restart required" only when the installer asked for one.
+- **"Update" was offered with nothing to install.** A device now says why no Windows update can be sent: it needs a restart, a first scan or an Extended Security Updates license, or Microsoft offers nothing newer.
+- **An update being installed could be sent again.** It now reads Queued or Running and links to its Change, and every page of the device agrees on whether a restart is planned.
+- **Patching kept an old score after an update.** The scan that checks an update now waits for the restart, and runs again if the restart stopped it.
+- **An uninstalled Windows update still read as installed.** The next full scan corrects it, and shows the older updates the device needs again.
+- **Fixes timed out behind a long Windows update.** Queued work now waits for the update to finish. A result that arrives late is recorded, so the fix can be checked and undone.
+- **Event log permissions failed on a healthy Windows.** The checks now accept the accounts that Windows itself adds.
+- **Changes named Windows updates by a long title.** They now start with the KB number, and a Change counts its fixes the same way in the list and in its panel.
+- **Patching was slow on devices with thousands of CVEs.** It could take over 10 seconds to open when a combined .NET update was waiting.
+- **Uninstalling the agent asked to close its own tray icon.** It now closes by itself.
+- **A Store app could disappear at the next sign-in.** Installing an app again for a person who had not signed out since it was removed looked fine until Windows deleted it. The install now stops and says to sign out and in first.
+- **An agent upgrade read as failed when that version was already running.** It now reads as done.
+- **Links in the console stopped working after a release.** Release notes, the backup guide and the setup download now keep working on older versions.
+
+### Security
+
+Nothing.
+
+### Worth knowing
+
+- **Scores will move.** The event log checks changed for every supported Windows version, so trends on those profiles restart.
+- **One Windows Server 2025 check no longer counts.** "Generate security audits" left the Recommended profile, because Windows gives that right back to its own print service at every start. It is still in the DISA STIG view.
+- **An accepted risk is how an out-of-support Windows reaches 100.** The rule keeps failing, and the risk needs an end date.
 
 <a id="v1.46.0"></a>
 
