@@ -424,7 +424,7 @@
         {
           "id": "system_stability",
           "name": "System stability",
-          "summary": "Counts crashes and unexpected shutdowns, checks that the services an endpoint relies on to run and be managed are healthy, and reports how far its clock is from its time source.",
+          "summary": "Counts crashes and unexpected shutdowns and says why each Windows one happened, checks that the services an endpoint relies on to run and be managed are healthy, and reports how far its clock is from its time source.",
           "windows": {
             "supported": true,
             "note": "checks Windows Update, BITS, Event Log and Task Scheduler"

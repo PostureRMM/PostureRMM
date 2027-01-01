@@ -3,7 +3,7 @@
   "info": {
     "title": "PostureRMM Integration API",
     "description": "Access to a PostureRMM install, for scripts and integrations: reads, and the writes that pass the same server-side gates as the web UI.\n\nWithin v1 a release may only add: an operation, an optional input, a response field or an enum value. Clients ignore fields they do not know and treat an enum value they do not know as unknown. Lists answer in a `{data, pagination}` envelope; `page` is 1-indexed and `per_page` is clamped to 1-100. The fleet-wide lists (`GET /compliance-results`, `GET /vulnerabilities`) page by `cursor` instead: pass `pagination.next_cursor` back until it is `null`; `per_page` is 1-1000 and there is no total. Every error is `{error, message, details?}`.",
-    "version": "1.47.0"
+    "version": "1.48.0"
   },
   "paths": {
     "/api/v1/admin/bastion/cache-policy": {
@@ -4578,7 +4578,7 @@
           "api-keys"
         ],
         "summary": "Create an API key for the signed-in user",
-        "description": "The response carries the full key, shown once and never again. The key's role may not exceed the caller's own (403).",
+        "description": "The response carries the full key, shown once and never again. The key's role may not exceed the caller's own (403). Needs a signed-in session: a request made with an API key is a 403, so a leaked key cannot make itself a successor.",
         "operationId": "create_api_key",
         "requestBody": {
           "content": {
@@ -35495,7 +35495,7 @@
           "organizations"
         ],
         "summary": "Create the first administrator",
-        "description": "Super admin; else 403. And optionally an install key, for a client Organization the caller's own manages. The caller gets access; the key is shown once.",
+        "description": "Super admin; else 403. And optionally an install key, for a client Organization the caller's own manages. The caller gets access; the key is shown once. Needs a signed-in session: an API key is a 403.",
         "operationId": "onboard_tenant",
         "parameters": [
           {
@@ -35793,7 +35793,7 @@
           "users"
         ],
         "summary": "Create a user in the acting Organization",
-        "description": "Super admin only. The password must be changed at first sign-in. `super_admin` is refused (400) outside the home Organization.",
+        "description": "Super admin only. The password must be changed at first sign-in. `super_admin` is refused (400) outside the home Organization. Needs a signed-in session: an API key is a 403.",
         "operationId": "create_user",
         "requestBody": {
           "content": {
@@ -35895,7 +35895,7 @@
           "users"
         ],
         "summary": "Invite a user",
-        "description": "Super admin only. Created inactive; the one-time setup link, valid seven days and shown once, goes out of band (no email). 400: `super_admin` outside home, foreign group.",
+        "description": "Super admin only. Created inactive; the one-time setup link, valid seven days and shown once, goes out of band (no email). 400: `super_admin` outside home, foreign group. Needs a signed-in session: an API key is a 403.",
         "operationId": "invite_user",
         "requestBody": {
           "content": {
@@ -36295,7 +36295,7 @@
           "users"
         ],
         "summary": "Replace a user's invitation",
-        "description": "Super admin only. Live links are revoked and a new one returned, shown once. 409 unless the user awaits a first invitation; others get a password reset.",
+        "description": "Super admin only. Live links are revoked and a new one returned, shown once. 409 unless the user awaits a first invitation; others get a password reset. Needs a signed-in session: an API key is a 403.",
         "operationId": "resend_invitation",
         "parameters": [
           {
@@ -37897,6 +37897,7 @@
           "backup_failed",
           "w32time_stopped",
           "cpu_above",
+          "cpu_temp_above",
           "memory_above",
           "uptime_above",
           "crash_detected",

@@ -2,7 +2,45 @@
 
 What changed in every release, newest first. The hub keeps only the newest release's files, so upgrade to it directly; the notes of earlier releases stay on this page. To upgrade, follow the [upgrade steps](quickstart.md#upgrade).
 
-Jump to: [1.47.0](#v1.47.0) · [1.46.0](#v1.46.0) · [1.45.0](#v1.45.0) · [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+Jump to: [1.48.0](#v1.48.0) · [1.47.0](#v1.47.0) · [1.46.0](#v1.46.0) · [1.45.0](#v1.45.0) · [1.44.0](#v1.44.0) · [1.43.1](#v1.43.1) · [1.42.0](#v1.42.0) · [1.41.2](#v1.41.2) · [1.41.1](#v1.41.1) · [1.40.1](#v1.40.1) · [1.38.2](#v1.38.2) · [1.37.1](#v1.37.1) · [1.37.0](#v1.37.0) · [1.36.0](#v1.36.0) · [1.35.0](#v1.35.0) · [1.34.1](#v1.34.1) · [1.34.0](#v1.34.0) · [1.33.2](#v1.33.2) · [1.33.1](#v1.33.1) · [1.33.0](#v1.33.0) · [1.32.1](#v1.32.1) · [1.32.0](#v1.32.0) · [1.31.0](#v1.31.0) · [1.30.0](#v1.30.0) · [1.29.0](#v1.29.0) · [1.28.1](#v1.28.1) · [1.28.0](#v1.28.0)
+
+<a id="v1.48.0"></a>
+
+## Version 1.48.0
+
+PostureRMM now says why a PC crashed, warns when a processor runs hot, and shows a device's whole state on one short page.
+
+### Upgrading
+
+Upgrade with the [current upgrade steps](quickstart.md#upgrade).
+
+Upgrade your agents soon after the server: crash reasons need the new agent, and a few actions wait for it (see Worth knowing).
+
+### New
+
+- **See why Windows crashed.** A device's Performance tab and the crash alert now say what the stop code means and what the device was doing just before, for example "a processor core stopped responding" with the processor at 95 °C. The newest five crashes are listed.
+- **Processor temperature alert.** The new "Processor running hot" rule warns when a processor averages 90 °C or more for 10 minutes, at most once a day per device. You can change the temperature and the time in the rule.
+- **A shorter device Overview.** Four scores, then the facts about the device, then what is wrong, with one line for each problem. People, hardware, network and agent details open in a side panel, and recent activity is on the Activity tab.
+
+### Fixed
+
+- **One Windows crash counted up to three times.** With the new agent, each crash counts once.
+- **The processor temperature was up to an hour old.** The Performance tab now shows the newest minute's reading, and none while the device is offline.
+- **The loading bar kept running after the page had loaded.** This could happen after a click on a device's 7-day or 30-day performance charts.
+- **Two custom role permissions did nothing.** Reading the audit log and reading every group now work for the people who hold them.
+- **My account showed "Helpdesk" for a custom role.** It now shows the role's own name and what it can reach.
+- **A PC still read "Remote Desktop off" after you turned it on.** The page now tells you to run Collect inventory from Run action and reload the tab, which refreshes the reading.
+
+### Security
+
+This release includes security hardening. All installs before 1.48.0 should upgrade.
+
+### Worth knowing
+
+- **The temperature rule is on, but sends nothing yet.** It is added to existing installs too, and its alerts show in the console. Choose a notification channel in the rule to get a message.
+- **Some actions need the new agent.** Until a device's agent is upgraded, you cannot set a local user's password on it or connect to it with a stored Remote Desktop credential. Typing the credential still works. SNMP monitors read "Agent too old" until the agent that runs them is upgraded.
+- **API keys can no longer manage access.** A script that uses a key to create API keys, to add or invite users, or to change single sign-on, LDAP or SCIM settings will stop working. Do these in the console, signed in. SCIM provisioning itself is not affected.
+- **"Administer" left the custom role editor.** It never gave a custom role anything, so nobody loses access.
 
 <a id="v1.47.0"></a>
 

@@ -35,7 +35,8 @@ on it.
 A new key expires after 90 days; pick a shorter lifetime if the AI client needs
 it for less. Revoke the key from the same card when you are done. A key made through
 `POST /api/v1/auth/api-keys` starts the same way: with no `role` it is an Auditor key, and with no
-`expires_at` it expires after 90 days; send `"expires_at": null` for a key that never expires.
+`expires_at` it expires after 90 days; send `"expires_at": null` for a key that never expires. That call
+needs a signed-in session: an API key cannot create another key.
 
 Text in the results, such as hostnames, software names and log lines, comes from
 the managed computers themselves. A model reading it can be misled by text
